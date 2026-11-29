@@ -21,7 +21,7 @@
 
   /* Glacier blue: the calm second colour. Never for buttons, stars or shadows. */
   --glacier: #a8d4ec;       /* doodle ink and decoration, same as the illustrations */
-  --glacier-wash: #f4fafd;  /* cool sections and notes; small print stays 4.56:1 */
+  --glacier-wash: #e6f3fa;  /* cool sections, notes and cloud cards */
   --glacier-text: #1d6a96;  /* blue that passes contrast as text (5.9:1) */
 
   --offset-shadow: -5px 5px 0 var(--accent-soft);
@@ -67,6 +67,11 @@ body {
 
 [hidden] {
   display: none !important;
+}
+
+::selection {
+  background: var(--glacier);
+  color: var(--ink);
 }
 
 img,
@@ -387,7 +392,7 @@ ol {
 
 /* Current page: filled chip and bolder text, not colour alone */
 .site-menu a[aria-current="page"] {
-  background: var(--surface-2);
+  background: var(--glacier-wash);
   color: var(--ink);
   font-weight: 600;
 }
@@ -656,8 +661,10 @@ ol {
   border-block: 1px solid var(--line);
 }
 
-/* Cool version for the reassuring sections: trust, FAQ, promises */
+/* Cool version for the reassuring sections: trust, FAQ, promises.
+   Small print is a little darker here to stay above 4.5:1 on the blue. */
 .section-alt.section-cool {
+  --muted: #6b6560;
   background: var(--glacier-wash);
 }
 
@@ -880,7 +887,12 @@ ol {
   border-block-end: 1px solid var(--line);
 }
 
-.product-media.is-warm {
+/* Background shows the category: cloud blue, devices warm, workplace IT grey */
+.product-media.is-cloud {
+  background: var(--glacier-wash);
+}
+
+.product-media.is-devices {
   background: var(--peach);
 }
 
@@ -995,6 +1007,27 @@ ol {
   border-color: var(--ink);
   background: var(--ink);
   color: #fff;
+}
+
+/* Dot in the category's card colour */
+.filters button:not([data-filter="all"])::before {
+  content: "";
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-inline-end: 0.45rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--dot);
+  vertical-align: -0.02em;
+}
+
+.filters button[data-filter="cloud"] { --dot: var(--glacier); }
+.filters button[data-filter="devices"] { --dot: var(--accent-soft); }
+.filters button[data-filter="workplace"] { --dot: var(--line-strong); }
+
+.filters button[aria-pressed="true"]::before {
+  border-color: #fff;
 }
 
 .count {
@@ -1652,8 +1685,9 @@ ol {
   padding-inline-start: 2.25rem;
 }
 
+/* Done is black, now is orange, what's next is blue */
 .tracker li {
-  --road: repeating-linear-gradient(180deg, var(--line-strong) 0 6px, transparent 6px 12px);
+  --road: repeating-linear-gradient(180deg, var(--glacier) 0 6px, transparent 6px 12px);
   position: relative;
 }
 
@@ -1665,9 +1699,9 @@ ol {
   inset-block-start: 0.15rem;
   width: 1.1rem;
   height: 1.1rem;
-  border: 2px solid var(--line-strong);
+  border: 2px solid var(--glacier);
   border-radius: 50%;
-  background: var(--surface);
+  background: var(--glacier-wash);
 }
 
 .tracker li:not(:last-child)::after {
@@ -1723,6 +1757,10 @@ ol {
   color: var(--accent-text);
 }
 
+.tracker li:not(.is-done, .is-current) .mono {
+  color: var(--glacier-text);
+}
+
 .tracker h3 {
   margin-block-start: 0.2rem;
   font-size: 1.05rem;
@@ -1748,7 +1786,7 @@ ol {
   }
 
   .tracker li {
-    --road: repeating-linear-gradient(90deg, var(--line-strong) 0 6px, transparent 6px 12px);
+    --road: repeating-linear-gradient(90deg, var(--glacier) 0 6px, transparent 6px 12px);
   }
 
   .tracker li::before {
