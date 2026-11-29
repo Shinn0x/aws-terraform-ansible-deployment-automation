@@ -70,7 +70,7 @@ terraform apply
 
 ## Destroy
 
-Use the workflow: run **Deploy** manually with `action` set to `destroy` and the environment name in `confirm`. See [the workflows README](../.github/workflows/README.md#destroy).
+Use the workflow: run **Destroy** (`destroy.yaml`) manually, with the environment name typed again in `confirm`. See [the workflows README](../.github/workflows/README.md#destroy).
 
 Or run it from your machine:
 

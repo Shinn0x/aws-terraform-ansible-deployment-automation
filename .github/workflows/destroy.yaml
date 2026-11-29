@@ -1,0 +1,42 @@
+name: Destroy
+
+# Manual only. Deletes every resource in one environment.
+# The state bucket, its state files, the OIDC provider and the CI role come
+# from aws-bootstrap, so they stay.
+run-name: Destroy ${{ inputs.environment }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to destroy
+        type: choice
+        options:
+          - dev
+          - prod
+        default: dev
+      confirm:
+        description: Type the environment name again
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Only on main, the only branch the IAM role trusts.
+  # _terraform.yaml stops before logging in unless confirm matches the environment.
+  terraform:
+    name: Terraform
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/_terraform.yaml
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      environment: ${{ inputs.environment }}
+      action: destroy
+      confirm: ${{ inputs.confirm }}
+    secrets:
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}

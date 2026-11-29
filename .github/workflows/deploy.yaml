@@ -35,21 +35,6 @@ on:
           - dev
           - prod
         default: dev
-      action:
-        description: apply creates or updates. destroy deletes every resource.
-        type: choice
-        options:
-          - apply
-          - destroy
-        default: apply
-      confirm:
-        description: For destroy only, type the environment name again
-        type: string
-        required: false
-      delete_oidc_provider:
-        description: For destroy only. Then delete the GitHub OIDC provider, if no environment has resources left. CI can't log in again until aws-bootstrap is run.
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -61,7 +46,7 @@ jobs:
     uses: ./.github/workflows/_validate.yaml
 
   # Only on main, the only branch the IAM role trusts.
-  # Push deploys dev. A manual run applies or destroys dev or prod.
+  # Push deploys dev. A manual run deploys dev or prod. Destroying is destroy.yaml.
   terraform:
     name: Terraform
     needs: validate
@@ -72,17 +57,13 @@ jobs:
       id-token: write
     with:
       environment: ${{ inputs.environment || 'dev' }}
-      action: ${{ inputs.action || 'apply' }}
-      confirm: ${{ inputs.confirm }}
     secrets:
       AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
 
-  # Nothing to configure after a destroy
   ansible:
     name: Ansible
     needs: terraform
-    if: inputs.action != 'destroy'
     uses: ./.github/workflows/_ansible.yaml
     permissions:
       contents: read
@@ -90,19 +71,6 @@ jobs:
     with:
       environment: ${{ inputs.environment || 'dev' }}
       website_url: ${{ needs.terraform.outputs.website_url }}
-    secrets:
-      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
-      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
-
-  # Only when asked for, after a destroy. Removes CI's way in to AWS.
-  teardown:
-    name: Teardown
-    needs: terraform
-    if: inputs.action == 'destroy' && inputs.delete_oidc_provider
-    uses: ./.github/workflows/_teardown.yaml
-    permissions:
-      contents: read
-      id-token: write
     secrets:
       AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
