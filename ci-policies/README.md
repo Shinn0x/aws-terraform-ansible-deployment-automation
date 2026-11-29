@@ -9,6 +9,8 @@ IAM policies for `github-actions-terraform-role`, the role GitHub Actions assume
 
 CI doesn't create or change this role. The role, its trust policy, the GitHub OIDC provider and the Terraform state bucket are set up from my machine with my `aws-bootstrap` scripts. They also give the role a state policy, and attach the two policies in this folder. These two live here because they name this project's resources, so a new resource and its permission change in the same pull request.
 
+The `aws-bootstrap` settings for this repository are in `.env.aws-bootstrap` at its root. The file is git-ignored, because it holds the AWS account ID. To create it, copy `config/example.env` from `aws-bootstrap` and fill it in, with `POLICY_DIR=ci-policies`.
+
 ## Set Up
 
 To run this project in another AWS account, create these once before the first deploy:
@@ -53,7 +55,7 @@ Pull requests and other branches send a different subject, so they can't assume 
 
 The role has three policies.
 
-**State policy**, from the setup. It is the same for every project, so it isn't in this folder. In `aws-bootstrap` the folder is set with `STATE_PREFIX`, which is `environments` for this project.
+**State policy**, from the setup. It is the same for every project, so it isn't in this folder. The folder is set with `STATE_PREFIX` in `.env.aws-bootstrap`, which is `environments` for this project.
 
 | Statement | Allows |
 |---|---|
@@ -94,5 +96,5 @@ If you rename the website records in `infrastructure/environments/*/variables.tf
 CI can't change its own permissions, so apply policy changes from your machine:
 
 1. Edit the JSON on your branch, in the same pull request as the change that needs it.
-2. Apply it before merging. Merging to `main` deploys dev, and that deploy fails if the new permission isn't there yet. With `aws-bootstrap`, run `./bootstrap.sh` while the branch is checked out: it shows the plan and asks before changing anything.
+2. Apply it before merging. Merging to `main` deploys dev, and that deploy fails if the new permission isn't there yet. From `aws-bootstrap`, run `./bootstrap.sh <path to this repo>` while the branch is checked out. It asks you to type the repository name, then shows the plan and asks again before changing anything.
 3. Merge.
