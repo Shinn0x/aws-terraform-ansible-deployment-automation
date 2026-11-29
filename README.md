@@ -74,7 +74,11 @@ You need the AWS CLI, Terraform 1.10 or newer, Python 3.13 or newer, the GitHub 
    ```bash
    gh workflow run deploy.yaml --ref main -f environment=prod
    ```
-4. **Destroy.** Run the workflow manually with `action` set to `destroy` and the environment name in `confirm`. See [Destroy](.github/workflows/README.md#destroy). To shut the project down, tick `delete_oidc_provider` on the last destroy, and CI deletes its OIDC provider too. See [Full Teardown](.github/workflows/README.md#full-teardown).
+4. **Destroy.** Run the Destroy workflow manually, with the environment name typed again in `confirm`:
+   ```bash
+   gh workflow run destroy.yaml --ref main -f environment=dev -f confirm=dev
+   ```
+   It deletes only the environment's resources. The state bucket and the CI role stay. See [Destroy](.github/workflows/README.md#destroy).
 
 ## Local Values
 

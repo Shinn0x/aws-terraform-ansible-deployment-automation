@@ -90,7 +90,6 @@ Listing shows the names of every file in the bucket, but the `aws-bootstrap` sta
 | `AmiParameterRead` | Only the Amazon Linux 2023 AMI parameter |
 | `InstanceRoleManage`, `InstanceRoleSsmPolicyOnly` | The web server role and instance profile, with only `AmazonSSMManagedInstanceCore` attached |
 | `InstanceRolePass` | `iam:PassRole` for the web server role, only to EC2 |
-| `OidcProviderDeleteOnTeardown` | Delete the GitHub OIDC provider, for a [full teardown](../.github/workflows/README.md#full-teardown). It can't change or create one. |
 | `Route53Read`, `Route53RecordManage` | Read the zone, and change only the `agex` and `agex-dev` A records |
 
 **`github-actions-ansible-policy.json`** (Ansible). It is a separate policy because the Terraform one is near the 6,144-character IAM limit.
