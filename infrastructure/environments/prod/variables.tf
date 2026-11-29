@@ -1,11 +1,12 @@
+# Values are in terraform.tfvars, except aws_account_id (TF_VAR_aws_account_id).
+
 # AWS region
 variable "aws_region" {
   description = "AWS region"
   type        = string
-  default     = "ap-southeast-1"
 }
 
-# AWS account ID, set in .env (no default)
+# AWS account ID, from TF_VAR_aws_account_id (.env locally, the AWS_ACCOUNT_ID secret in CI)
 variable "aws_account_id" {
   description = "AWS account ID allowed for this environment"
   type        = string
@@ -20,40 +21,34 @@ variable "aws_account_id" {
 variable "project_name" {
   description = "Project name"
   type        = string
-  default     = "aws-terraform-ansible-deployment-automation"
 }
 
 # VPC IP range
 variable "vpc_cidr" {
   description = "CIDR block for the VPC"
   type        = string
-  default     = "10.30.0.0/16"
 }
 
 # Public subnet IP range
 variable "public_subnet_cidr" {
   description = "CIDR block for the public subnet"
   type        = string
-  default     = "10.30.1.0/24"
 }
 
 # Web server size
 variable "instance_type" {
   description = "EC2 instance type"
   type        = string
-  default     = "t3.micro"
 }
 
 # Route 53 hosted zone
 variable "domain_name" {
   description = "Route 53 hosted zone name"
   type        = string
-  default     = "localhostshinn.xyz"
 }
 
 # Website DNS name
 variable "website_hostname" {
   description = "DNS name for the website"
   type        = string
-  default     = "agex.localhostshinn.xyz"
 }
