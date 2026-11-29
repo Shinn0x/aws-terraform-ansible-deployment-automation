@@ -9,7 +9,7 @@
 ## health-check.sh
 
 ```bash
-./scripts/health-check.sh https://agex-dev.localhostshinn.xyz
+./scripts/health-check.sh https://agex-dev.example.com
 ```
 
 It fails unless:

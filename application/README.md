@@ -36,8 +36,10 @@ Ansible copies `website/` to `/var/www/agex` on the web server (see [configurati
 
 | Environment | URL |
 |---|---|
-| dev | https://agex-dev.localhostshinn.xyz |
-| prod | https://agex.localhostshinn.xyz |
+| dev | `https://agex-dev.example.com` |
+| prod | `https://agex.example.com` |
+
+`example.com` is a placeholder for the domain in `infrastructure/environments/*/terraform.tfvars`.
 
 ## Preview Locally
 

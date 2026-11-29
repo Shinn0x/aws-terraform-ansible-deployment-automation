@@ -25,8 +25,8 @@ module "website_dns" {
 
 | Name | Description |
 |---|---|
-| `domain_name` | Route 53 hosted zone name, for example `localhostshinn.xyz` |
-| `hostname` | DNS name for the record, for example `agex-dev.localhostshinn.xyz` |
+| `domain_name` | Route 53 hosted zone name, for example `example.com` |
+| `hostname` | DNS name for the record, for example `agex-dev.example.com` |
 | `ip_address` | IPv4 address the record points to |
 
 ## Outputs
