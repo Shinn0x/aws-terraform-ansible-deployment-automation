@@ -46,6 +46,10 @@ on:
         description: For destroy only, type the environment name again
         type: string
         required: false
+      delete_oidc_provider:
+        description: For destroy only. Then delete the GitHub OIDC provider, if no environment has resources left. CI can't log in again until aws-bootstrap is run.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -86,6 +90,19 @@ jobs:
     with:
       environment: ${{ inputs.environment || 'dev' }}
       website_url: ${{ needs.terraform.outputs.website_url }}
+    secrets:
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+
+  # Only when asked for, after a destroy. Removes CI's way in to AWS.
+  teardown:
+    name: Teardown
+    needs: terraform
+    if: inputs.action == 'destroy' && inputs.delete_oidc_provider
+    uses: ./.github/workflows/_teardown.yaml
+    permissions:
+      contents: read
+      id-token: write
     secrets:
       AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
