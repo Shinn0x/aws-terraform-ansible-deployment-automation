@@ -29,7 +29,7 @@ configuration/
 |---|---|---|
 | `ansible_connection`, `ansible_aws_ssm_region` | `group_vars/all.yml` | SSM connection in `ap-southeast-1` |
 | `ansible_aws_ssm_bucket_name` | `group_vars/env_<env>.yml` | The environment's Ansible bucket |
-| `webserver_server_name` | `group_vars/env_<env>.yml` | `agex-dev.localhostshinn.xyz` or `agex.localhostshinn.xyz` |
+| `webserver_server_name` | `group_vars/env_<env>.yml` | `agex-dev.example.com` or `agex.example.com` |
 | `webserver_root` | `roles/webserver/defaults` | `/var/www/agex` |
 | `webserver_acme_root` | `roles/webserver/defaults` | `/var/www/letsencrypt` |
 

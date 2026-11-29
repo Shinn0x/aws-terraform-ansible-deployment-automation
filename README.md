@@ -4,8 +4,10 @@ Provisions AWS infrastructure with Terraform, configures the server and deploys 
 
 | Environment | Website |
 |---|---|
-| dev | https://agex-dev.localhostshinn.xyz |
-| prod | https://agex.localhostshinn.xyz |
+| dev | `https://agex-dev.example.com` |
+| prod | `https://agex.example.com` |
+
+`example.com` stands for your domain. The real one is set in `domain_name` and `website_hostname` in `infrastructure/environments/*/terraform.tfvars`. The hostname is also in `configuration/inventories/group_vars/env_<env>.yml` and in `Route53RecordManage` in `ci-policies/github-actions-policy.json`, so change all three together.
 
 ## How It Works
 
