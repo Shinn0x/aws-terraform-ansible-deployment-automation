@@ -9,14 +9,20 @@ IAM policies for `github-actions-terraform-role`, the role GitHub Actions assume
 
 CI doesn't create or change this role. The role, its trust policy, the GitHub OIDC provider and the Terraform state bucket are set up from my machine with [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap). It also gives the role a state policy, and attaches the two policies in this folder. These two live here because they name this project's resources, so a new resource and its permission change in the same pull request.
 
-The `aws-bootstrap` settings for this repository are in `.env.aws-bootstrap` at its root. The file holds the AWS account ID, so it is git-ignored by the `.env.*` rule in `.gitignore`. `bootstrap.sh` stops if it isn't. To create it, copy `example.env` from `aws-bootstrap` and fill it in, with `POLICY_DIR=ci-policies`.
+**`aws-bootstrap` reads its settings from `.env.aws-bootstrap` at the root of this repository.** `./bootstrap.sh <path to this repo>` loads that file and nothing else. It holds the AWS account ID, so it is git-ignored by the `.env.*` rule in `.gitignore`, and `bootstrap.sh` stops if it isn't.
+
+`.env.aws-bootstrap.example` is the committed template. It already has this project's values: the region, the state bucket, `STATE_PREFIX=environments`, the repository, the branch and `POLICY_DIR=ci-policies`. Only `AWS_ACCOUNT_ID` and `GITHUB_REPO_ID` are empty, and the comments show how to look them up. The meaning of each key is under [Values](https://github.com/Shinn0x/aws-bootstrap#values) in `aws-bootstrap`.
+
+```bash
+cp .env.aws-bootstrap.example .env.aws-bootstrap   # then fill in the two empty values
+```
 
 ## Set Up
 
 To run this project in another AWS account, set it up once before the first deploy. With `aws-bootstrap`:
 
 1. Store your GitHub account name and ID in Parameter Store as `/github/username` and `/github/account-id`, in the region you deploy to. See [Usage](https://github.com/Shinn0x/aws-bootstrap#usage) in `aws-bootstrap`.
-2. Create `.env.aws-bootstrap` as above. `STATE_BUCKET_NAME` must match the bucket in `infrastructure/environments/*/backend.tf` and in the bucket check in `.github/workflows/_terraform.yaml`. `STATE_PREFIX` must be `environments`, the folder the state keys start with.
+2. Copy `.env.aws-bootstrap.example` to `.env.aws-bootstrap` and fill in the account ID and repository ID. If you change `STATE_BUCKET_NAME`, change the bucket in `infrastructure/environments/*/backend.tf` and in the bucket check in `.github/workflows/_terraform.yaml` too. `STATE_PREFIX` must stay `environments`, the folder the state keys start with.
 3. From `aws-bootstrap`, run `./bootstrap.sh <path to this repo>`.
 4. Set the `AWS_ROLE_ARN` and `AWS_ACCOUNT_ID` repository secrets. The script prints the `gh secret set` commands for both. See [Secrets](../.github/workflows/README.md#secrets).
 
