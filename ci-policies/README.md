@@ -9,7 +9,7 @@ IAM policies for `github-actions-terraform-role`, the role GitHub Actions assume
 
 CI doesn't create or change this role. The role, its trust policy, the GitHub OIDC provider and the Terraform state bucket are set up from my machine with my `aws-bootstrap` scripts. They also give the role a state policy, and attach the two policies in this folder. These two live here because they name this project's resources, so a new resource and its permission change in the same pull request.
 
-The `aws-bootstrap` settings for this repository are in `.env.aws-bootstrap` at its root. The file is git-ignored, because it holds the AWS account ID. To create it, copy `config/example.env` from `aws-bootstrap` and fill it in, with `POLICY_DIR=ci-policies`.
+The `aws-bootstrap` settings for this repository are in `.env.aws-bootstrap` at its root. The file is git-ignored, because it holds the AWS account ID. To create it, copy `example.env` from `aws-bootstrap` and fill it in, with `POLICY_DIR=ci-policies`.
 
 ## Set Up
 
