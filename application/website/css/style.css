@@ -341,7 +341,7 @@ ol {
 }
 
 .menu-button:hover {
-  background: var(--surface-2);
+  background: var(--glacier-wash);
 }
 
 .menu-button svg {
@@ -386,7 +386,7 @@ ol {
 }
 
 .site-menu a:not(.btn):hover {
-  background: var(--surface-2);
+  background: var(--glacier-wash);
   color: var(--ink);
 }
 
@@ -1938,7 +1938,7 @@ ol {
 }
 
 .toc a:hover {
-  background: var(--surface-2);
+  background: var(--glacier-wash);
   color: var(--ink);
 }
 
