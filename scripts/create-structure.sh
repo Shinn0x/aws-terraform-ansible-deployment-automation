@@ -40,6 +40,7 @@ for env in dev prod; do
     "infrastructure/environments/$env/providers.tf"
     "infrastructure/environments/$env/locals.tf"
     "infrastructure/environments/$env/variables.tf"
+    "infrastructure/environments/$env/terraform.tfvars"
     "infrastructure/environments/$env/main.tf"
     "infrastructure/environments/$env/outputs.tf"
   )

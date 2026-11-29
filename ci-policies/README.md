@@ -102,7 +102,7 @@ Listing shows the names of every file in the bucket, but the `aws-bootstrap` sta
 
 All three policies pass IAM Access Analyzer `ValidatePolicy` with no findings.
 
-If you rename the website records in `infrastructure/environments/*/variables.tf`, update `Route53RecordManage` too.
+If you rename the website records (`website_hostname` in `infrastructure/environments/*/terraform.tfvars`), update `Route53RecordManage` too.
 
 ## Changing the Policies
 

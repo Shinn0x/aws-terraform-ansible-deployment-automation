@@ -38,7 +38,8 @@ Each environment has the same files:
 | `backend.tf` | `terraform` block and S3 backend |
 | `providers.tf` | AWS provider, `allowed_account_ids` and `default_tags` |
 | `locals.tf` | Environment name, tags, name prefix |
-| `variables.tf` | Settings for this environment |
+| `variables.tf` | The settings this environment takes, with no defaults |
+| `terraform.tfvars` | This environment's values. Terraform loads it automatically, locally and in CI. |
 | `main.tf` | Calls the six modules |
 | `outputs.tf` | `vpc_id`, `public_subnet_id`, `security_group_id`, `instance_id`, `public_ip`, `website_url`, `ansible_bucket_name` |
 
@@ -52,6 +53,7 @@ Each environment has the same files:
 | Deployed by | A push to `main` that changes deployed files | A manual workflow run |
 
 - State is in `s3://shinn-terraform-state-foundation`, locked with the S3 lock file (`use_lockfile`). The bucket is created once by `aws-bootstrap`. See [AWS setup](../ci-policies/README.md#set-up). The keys must start with `environments/`, the only folder CI can read and write.
+- The VPC CIDR, subnet, instance type and website values above are in each environment's `terraform.tfvars`. It's committed because it holds no secrets. The AWS account ID comes from `TF_VAR_aws_account_id`. `project_name` and the website hostname are also used in `ci-policies/` and `configuration/inventories/`, so change them together.
 - Resource names start with `<project_name>-<environment>`, for example `aws-terraform-ansible-deployment-automation-dev-vpc`.
 - The environment name is fixed in `locals.tf`, so the dev folder can't create prod resources.
 
