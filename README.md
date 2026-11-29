@@ -42,15 +42,16 @@ flowchart LR
 
 ```text
 .
-├── ci-policies/              IAM policies for the CI role
+├── ci-policies/                IAM policies for the CI role
 ├── infrastructure/
-│   ├── modules/              vpc, security-group, iam, ec2, s3, route53
-│   └── environments/         dev, prod (Terraform runs here)
-├── configuration/            Ansible inventory, playbook, webserver role
-├── application/website/      static website
-├── scripts/                  health check, identity check
-├── .github/workflows/        deploy.yaml and the stage workflows
-└── .env.example              template for local values
+│   ├── modules/                vpc, security-group, iam, ec2, s3, route53
+│   └── environments/           dev, prod (Terraform runs here)
+├── configuration/              Ansible inventory, playbook, webserver role
+├── application/website/        static website
+├── scripts/                    health check, identity check
+├── .github/workflows/          deploy.yaml and the stage workflows
+├── .env.example                template for .env (local Terraform)
+└── .env.aws-bootstrap.example  template for .env.aws-bootstrap (aws-bootstrap)
 ```
 
 ## Getting Started
@@ -62,22 +63,27 @@ You need the AWS CLI, Terraform 1.10 or newer, Python 3.13 or newer, the GitHub 
    cp .env.example .env
    set -a && source .env && set +a
    ```
-2. **AWS setup.** Before the first deploy, run [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap) on this repository. It creates the state bucket, the GitHub OIDC provider and the CI role with its policies, and prints the commands to set the `AWS_ROLE_ARN` and `AWS_ACCOUNT_ID` repository secrets. See [`ci-policies/`](ci-policies/README.md#set-up).
+2. **AWS setup.** Before the first deploy, create `.env.aws-bootstrap` and run [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap) on this repository. `bootstrap.sh` reads its settings from that file. It creates the state bucket, the GitHub OIDC provider and the CI role with its policies, and prints the commands to set the `AWS_ROLE_ARN` and `AWS_ACCOUNT_ID` repository secrets. See [`ci-policies/`](ci-policies/README.md#set-up).
+   ```bash
+   cp .env.aws-bootstrap.example .env.aws-bootstrap   # fill in the account ID and repository ID
+   ~/path/to/aws-bootstrap/bootstrap.sh "$PWD"
+   ```
 3. **Deploy.** Merge to `main`, which deploys dev. Deploy prod with a manual run:
    ```bash
    gh workflow run deploy.yaml --ref main -f environment=prod
    ```
 4. **Destroy.** Run the workflow manually with `action` set to `destroy` and the environment name in `confirm`. See [Destroy](.github/workflows/README.md#destroy).
 
-## Local Values (`.env`)
+## Local Values
 
-The AWS account ID is never committed. Terraform reads it from `TF_VAR_aws_account_id` in `.env`, which is git-ignored. CI gets it from the `AWS_ACCOUNT_ID` repository secret.
+The AWS account ID is never committed. Two git-ignored files hold it, and each is made from a committed template:
 
-| Variable | Used by | Purpose |
-|---|---|---|
-| `TF_VAR_aws_account_id` | `infrastructure/environments/*` | Terraform refuses to run against any other account |
+| File | Template | Read by | Holds |
+|---|---|---|---|
+| `.env` | `.env.example` | Terraform, when you run it locally | `TF_VAR_aws_account_id`. Terraform refuses to run against any other account. |
+| `.env.aws-bootstrap` | `.env.aws-bootstrap.example` | `bootstrap.sh` in `aws-bootstrap` | This project's settings for the state bucket and the CI role. See [`ci-policies/`](ci-policies/README.md). |
 
-`.env.aws-bootstrap` holds the settings `aws-bootstrap` reads for this repository, with the same account ID. It is git-ignored too. See [`ci-policies/`](ci-policies/README.md).
+CI gets the account ID from the `AWS_ACCOUNT_ID` repository secret.
 
 ## Security
 
