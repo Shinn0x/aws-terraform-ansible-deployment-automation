@@ -6,6 +6,7 @@ The Agex website: a static site with plain HTML, CSS and JavaScript, and no buil
 application/website/
 ├── index.html, about.html, products.html, contact.html
 ├── privacy.html, terms.html, on-the-way.html, 404.html
+├── favicon.ico, apple-touch-icon.png
 ├── css/style.css
 ├── js/main.js
 └── assets/          SVG illustrations
