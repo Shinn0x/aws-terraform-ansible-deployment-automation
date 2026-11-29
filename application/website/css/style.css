@@ -19,7 +19,9 @@
   --accent-soft: #ffb08a;   /* off-register edge, same as the illustrations */
   --accent-text: #c2410c;   /* orange that passes contrast as text (5.2:1) */
 
-  /* Glacier blue: the calm second colour. Never for buttons, stars or shadows. */
+  /* Glacier blue: the calm second colour. Never for buttons, stars or card shadows.
+     It is also the off-register edge on the logo's A, and in the doodles on
+     everything except the object that carries the logo (that edge is orange). */
   --glacier: #a8d4ec;       /* doodle ink and decoration, same as the illustrations */
   --glacier-wash: #e6f3fa;  /* cool sections, notes and cloud cards */
   --glacier-text: #1d6a96;  /* blue that passes contrast as text (5.9:1) */
