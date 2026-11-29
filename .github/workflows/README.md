@@ -31,7 +31,7 @@ gh workflow run deploy.yaml --ref main -f environment=prod
 gh run watch
 ```
 
-**Merging to `main` deploys dev.** Run `terraform plan` locally before merging infrastructure changes.
+**Merging to `main` deploys dev.** Run `terraform plan` locally before merging infrastructure changes. Apply a change to `ci-policies/` with `aws-bootstrap` before merging, because CI can't change its own permissions. See [Changing the Policies](../../ci-policies/README.md#changing-the-policies).
 
 ## Destroy
 

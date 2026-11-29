@@ -32,7 +32,7 @@ flowchart LR
 
 | Stage | Folder | Tool | Docs |
 |---|---|---|---|
-| AWS setup | `ci-policies/` | Run once from my machine | [README](ci-policies/README.md) |
+| AWS setup | `ci-policies/` | [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap), run from my machine | [README](ci-policies/README.md) |
 | Infrastructure | `infrastructure/` | Terraform, S3 backend | [README](infrastructure/README.md) |
 | Configuration and deployment | `configuration/`, `application/` | Ansible | [README](configuration/README.md), [website](application/README.md) |
 | Verification | `scripts/` | Bash | [README](scripts/README.md) |
@@ -55,7 +55,7 @@ flowchart LR
 
 ## Getting Started
 
-You need the AWS CLI, Terraform 1.10 or newer, Python 3.13 or newer, and the GitHub CLI.
+You need the AWS CLI, Terraform 1.10 or newer, Python 3.13 or newer, the GitHub CLI, and jq for `aws-bootstrap`.
 
 1. **Local values.** Copy the template and fill it in. The comments in the file show how to look up each value.
    ```bash
