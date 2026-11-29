@@ -1,0 +1,92 @@
+name: Teardown
+
+# Last step of a full teardown. Deletes the GitHub OIDC provider, so nothing can
+# assume the CI role again. The role, its policies and the state bucket stay.
+# The role can't delete itself: DeleteRole needs its policies removed first,
+# and those policies are what allow the call.
+
+on:
+  workflow_call:
+    secrets:
+      AWS_ROLE_ARN:
+        required: true
+      AWS_ACCOUNT_ID:
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: ap-southeast-1
+  STATE_BUCKET: shinn-terraform-state-foundation
+  # Every environment keeps its state under this prefix
+  STATE_PREFIX: environments/
+
+jobs:
+  delete:
+    name: Delete OIDC provider
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        # -eo pipefail, so a failed read in a pipe stops the step
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActionsTeardown
+          mask-aws-account-id: true
+
+      - name: Verify AWS identity
+        env:
+          EXPECTED_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+        run: ./scripts/verify-aws-identity.sh
+
+      # The provider is CI's only way in. Keep it while any environment has resources.
+      - name: Check every environment is destroyed
+        run: |
+          keys=$(aws s3api list-objects-v2 --bucket "$STATE_BUCKET" --prefix "$STATE_PREFIX" \
+            --query "Contents[?ends_with(Key, '.tfstate')].Key" --output text)
+          left=false
+          for key in $keys; do
+            # The CLI prints None when nothing matches
+            [[ "$key" != None ]] || continue
+            count=$(aws s3 cp "s3://$STATE_BUCKET/$key" - |
+              jq '[.resources[]? | select(.mode == "managed")] | length')
+            echo "$key: $count resources"
+            if ((count > 0)); then left=true; fi
+          done
+          if $left; then
+            echo "::error::An environment still has resources. Destroy it first. The OIDC provider is kept."
+            exit 1
+          fi
+          echo "No environment has resources left."
+
+      - name: Delete the OIDC provider
+        env:
+          ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+        run: |
+          aws iam delete-open-id-connect-provider \
+            --open-id-connect-provider-arn "arn:aws:iam::${ACCOUNT_ID}:oidc-provider/token.actions.githubusercontent.com"
+          echo "Deleted the GitHub OIDC provider. CI can't log in to AWS any more."
+
+      - name: Write the summary
+        run: |
+          cat >>"$GITHUB_STEP_SUMMARY" <<'EOF'
+          ## OIDC provider deleted
+
+          CI can't log in to AWS any more.
+
+          - **Still in AWS, unused:** `github-actions-terraform-role` and its three policies. Nothing can assume the role without the provider.
+          - **Kept:** the state bucket and every state file in it.
+          - **Next:** disable the workflow, or every push to `main` fails at the AWS login: `gh workflow disable deploy.yaml`
+          - **To bring CI back:** run `./bootstrap.sh` on this repository from `aws-bootstrap`. It creates the provider again, and the role works as before.
+          EOF

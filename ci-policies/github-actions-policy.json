@@ -206,6 +206,14 @@
             }
         },
         {
+            "Sid": "OidcProviderDeleteOnTeardown",
+            "Effect": "Allow",
+            "Action": [
+                "iam:DeleteOpenIDConnectProvider"
+            ],
+            "Resource": "arn:aws:iam::${account_id}:oidc-provider/token.actions.githubusercontent.com"
+        },
+        {
             "Sid": "Route53Read",
             "Effect": "Allow",
             "Action": [
