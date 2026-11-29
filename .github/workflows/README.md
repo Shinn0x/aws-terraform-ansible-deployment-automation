@@ -44,7 +44,7 @@ gh run watch
 
 - Terraform runs `plan -destroy`, then applies that plan. Ansible is skipped.
 - If `confirm` doesn't match the environment, the run stops before logging in to AWS.
-- The state bucket, the OIDC role and the Route 53 hosted zone are not managed here, so they stay.
+- The state bucket and the OIDC role come from `aws-bootstrap`, and the Route 53 hosted zone already existed. This repository doesn't manage any of them, so they stay.
 - A push to `main` that changes deployed files creates dev again. To keep it down, disable the workflow after the destroy: `gh workflow disable deploy.yaml`. A disabled workflow can't run manually either.
 
 ## Jobs
@@ -58,7 +58,7 @@ gh run watch
 
 | Secret | Value |
 |---|---|
-| `AWS_ROLE_ARN` | ARN of `github-actions-terraform-role`. See [`ci-policies/`](../../ci-policies/README.md). |
-| `AWS_ACCOUNT_ID` | Same as `TF_VAR_aws_account_id` in `.env` |
+| `AWS_ROLE_ARN` | ARN of `github-actions-terraform-role`. `bootstrap.sh` in `aws-bootstrap` prints it. See [`ci-policies/`](../../ci-policies/README.md#set-up). |
+| `AWS_ACCOUNT_ID` | Same as `TF_VAR_aws_account_id` in `.env` and `AWS_ACCOUNT_ID` in `.env.aws-bootstrap` |
 
 The account ID is masked in the logs.

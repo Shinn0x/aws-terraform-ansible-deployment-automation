@@ -62,7 +62,7 @@ You need the AWS CLI, Terraform 1.10 or newer, Python 3.13 or newer, and the Git
    cp .env.example .env
    set -a && source .env && set +a
    ```
-2. **AWS setup.** Once per account, create the state bucket, the GitHub OIDC provider and the CI role with its policies. See [`ci-policies/`](ci-policies/README.md#set-up). Then set the `AWS_ROLE_ARN` and `AWS_ACCOUNT_ID` repository secrets.
+2. **AWS setup.** Before the first deploy, run [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap) on this repository. It creates the state bucket, the GitHub OIDC provider and the CI role with its policies, and prints the commands to set the `AWS_ROLE_ARN` and `AWS_ACCOUNT_ID` repository secrets. See [`ci-policies/`](ci-policies/README.md#set-up).
 3. **Deploy.** Merge to `main`, which deploys dev. Deploy prod with a manual run:
    ```bash
    gh workflow run deploy.yaml --ref main -f environment=prod
@@ -76,6 +76,8 @@ The AWS account ID is never committed. Terraform reads it from `TF_VAR_aws_accou
 | Variable | Used by | Purpose |
 |---|---|---|
 | `TF_VAR_aws_account_id` | `infrastructure/environments/*` | Terraform refuses to run against any other account |
+
+`.env.aws-bootstrap` holds the settings `aws-bootstrap` reads for this repository, with the same account ID. It is git-ignored too. See [`ci-policies/`](ci-policies/README.md).
 
 ## Security
 
@@ -97,5 +99,5 @@ The AWS account ID is never committed. Terraform reads it from `TF_VAR_aws_accou
 - [x] Health check after every deploy
 - [x] CI split into validate, terraform and ansible workflows
 - [x] Manual destroy with a typed confirmation
-- [x] AWS setup moved out of this repository. The CI policies stay in `ci-policies/`.
+- [x] AWS setup moved to [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap). Its settings for this repository are in `.env.aws-bootstrap`, and the CI policies stay in `ci-policies/`.
 - [ ] prod deployed
