@@ -51,7 +51,7 @@ flowchart LR
 ├── configuration/              Ansible inventory, playbook, webserver role
 ├── application/website/        static website
 ├── scripts/                    health check, identity check
-├── .github/workflows/          deploy.yaml and the stage workflows
+├── .github/workflows/          deploy.yaml, destroy.yaml and the stage workflows
 ├── .env.example                template for .env (local Terraform)
 └── .env.aws-bootstrap.example  template for .env.aws-bootstrap (aws-bootstrap)
 ```

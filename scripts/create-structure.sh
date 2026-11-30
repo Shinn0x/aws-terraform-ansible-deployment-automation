@@ -86,6 +86,7 @@ files+=(
   # GitHub Actions
   .github/workflows/README.md
   .github/workflows/deploy.yaml
+  .github/workflows/destroy.yaml
   .github/workflows/_validate.yaml
   .github/workflows/_terraform.yaml
   .github/workflows/_ansible.yaml

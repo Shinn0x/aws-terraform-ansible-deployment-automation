@@ -11,8 +11,9 @@ on:
       - "application/**"
       - "scripts/**"
       - ".github/workflows/**"
-      # README changes don't deploy
+      # README changes and destroy.yaml don't deploy
       - "!**.md"
+      - "!.github/workflows/destroy.yaml"
 
   pull_request:
     branches:
@@ -25,6 +26,7 @@ on:
       - "scripts/**"
       - ".github/workflows/**"
       - "!**.md"
+      - "!.github/workflows/destroy.yaml"
 
   workflow_dispatch:
     inputs:

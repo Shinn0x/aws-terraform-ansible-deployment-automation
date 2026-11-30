@@ -1,8 +1,9 @@
 name: Destroy
 
 # Manual only. Deletes every resource in one environment.
-# The state bucket, its state files, the OIDC provider and the CI role come
-# from aws-bootstrap, so they stay.
+# The state bucket, the GitHub OIDC provider and the CI role come from
+# aws-bootstrap, so they stay. The environment's state file stays in the
+# bucket, with no resources in it.
 run-name: Destroy ${{ inputs.environment }}
 
 on:
@@ -24,11 +25,40 @@ permissions:
   contents: read
 
 jobs:
-  # Only on main, the only branch the IAM role trusts.
-  # _terraform.yaml stops before logging in unless confirm matches the environment.
+  # Fails with an error, instead of skipping or waiting, when the destroy can't run safely
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+
+    steps:
+      # The IAM role trusts only main
+      - name: Check the branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Destroy only runs on main, the only branch the IAM role trusts. Run it with --ref main."
+          exit 1
+
+      # A destroy that waited behind a deploy could start during the deploy's
+      # Ansible job, or be cancelled by the next deploy that queues
+      - name: Check no deploy is running
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          active=$(gh run list --workflow deploy.yaml --limit 50 --json status,event \
+            --jq '[.[] | select(.event != "pull_request" and .status != "completed")] | length')
+          if ((active > 0)); then
+            echo "::error::A Deploy run is in progress or waiting. Let it finish, or cancel it, then run Destroy again. To stop pushes deploying again, disable deploy.yaml first."
+            exit 1
+          fi
+          echo "No Deploy run is in progress."
+
+  # _terraform.yaml stops before logging in unless confirm matches the environment
   terraform:
     name: Terraform
-    if: github.ref == 'refs/heads/main'
+    needs: check
     uses: ./.github/workflows/_terraform.yaml
     permissions:
       contents: read

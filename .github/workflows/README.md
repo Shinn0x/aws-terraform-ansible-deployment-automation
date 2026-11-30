@@ -14,7 +14,7 @@ Files that start with `_` are only called by `deploy.yaml` and `destroy.yaml`.
 
 ## When It Runs
 
-`deploy.yaml` runs when files change under `infrastructure/`, `ci-policies/`, `configuration/`, `application/`, `scripts/` or `.github/workflows/`. Changes to `.md` files don't start it.
+`deploy.yaml` runs when files change under `infrastructure/`, `ci-policies/`, `configuration/`, `application/`, `scripts/` or `.github/workflows/`. Changes to `.md` files or only to `destroy.yaml` don't start it.
 
 | Event | Validate | Terraform and Ansible |
 |---|---|---|
@@ -44,7 +44,8 @@ gh run watch
 ```
 
 - Terraform runs `plan -destroy`, then applies that plan. There is no Ansible stage.
-- If `confirm` doesn't match the environment, the run stops before logging in to AWS. On a branch other than `main`, the Terraform job is skipped.
+- If `confirm` doesn't match the environment, the run stops before logging in to AWS.
+- The **Check** job fails first, with an error, if the run isn't on `main`, or if a Deploy run (not a pull request) is in progress or waiting. A destroy that waited behind a deploy could start during the deploy's Ansible job, or be cancelled by the next deploy. Let the deploy finish, or cancel it, then run Destroy again.
 - The state bucket, the GitHub OIDC provider and the CI role come from `aws-bootstrap`, and the Route 53 hosted zone already existed. This repository doesn't manage any of them, so they stay. The environment's state file stays in the bucket too, with no resources in it.
 - A push to `main` that changes deployed files creates dev again. To keep it down, disable the deploy workflow after the destroy: `gh workflow disable deploy.yaml`. `destroy.yaml` still works while it's disabled.
 
@@ -52,7 +53,8 @@ gh run watch
 
 - **Terraform:** logs in with OIDC, checks the identity with `scripts/verify-aws-identity.sh`, then runs `plan -out=tfplan` (`plan -destroy` in `destroy.yaml`) and `apply tfplan` in `infrastructure/environments/<env>`.
 - **Ansible:** logs in with the same role, installs Python 3.13, the pinned packages from `configuration/requirements.txt` and Session Manager plugin `1.2.896.0`, runs `deploy-website.yml`, then the health check.
-- Runs for the same environment never run at the same time, across both workflows. A new run waits until the current one finishes.
+- **Check** (Destroy only): fails unless the run is on `main` and no Deploy run is in progress or waiting. See [Destroy](#destroy).
+- Terraform jobs for the same environment never run at the same time, in either workflow. A new one waits for the current one. GitHub keeps only one waiting job per group, so if another queues, the older waiting one is cancelled. Ansible jobs follow the same rule in their own group.
 - If Ansible fails, Terraform has already finished. Fix the problem and re-run only the failed job.
 
 ## Secrets
