@@ -1,4 +1,34 @@
 ---
+# The bucket and hostname differ per environment and are passed with -e.
+# Stop before touching any instance if one is missing.
+- name: Check the settings
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Check target_env, the Ansible bucket and the hostname were passed
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - target_env | default('') in ['dev', 'prod']
+          - ansible_aws_ssm_bucket_name | default('') | length > 0
+          - webserver_server_name | default('') | length > 0
+          - webserver_server_name | default('') != 'localhost'
+        fail_msg: >-
+          Pass -e target_env=dev|prod, -e ansible_aws_ssm_bucket_name=<the ansible_bucket_name Terraform output>
+          and -e webserver_server_name=<the website hostname>. See configuration/README.md#run-locally.
+
+    # Without this, the next play is skipped with "no hosts matched" and the run still succeeds
+    - name: Check the inventory found the environment's instance
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - groups['env_' ~ target_env] | default([]) | length > 0
+        fail_msg: >-
+          No running instance tagged Project=aws-terraform-ansible-deployment-automation and Environment={{ target_env }}
+          in the inventory's region. Check the instance is running: ansible-inventory --graph
+
 - name: Deploy the Agex website
   hosts: "env_{{ target_env }}"
   become: true

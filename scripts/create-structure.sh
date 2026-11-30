@@ -40,7 +40,7 @@ for env in dev prod; do
     "infrastructure/environments/$env/providers.tf"
     "infrastructure/environments/$env/locals.tf"
     "infrastructure/environments/$env/variables.tf"
-    "infrastructure/environments/$env/terraform.tfvars"
+    "infrastructure/environments/$env/terraform.tfvars.example"
     "infrastructure/environments/$env/main.tf"
     "infrastructure/environments/$env/outputs.tf"
   )
@@ -55,8 +55,6 @@ files+=(
   configuration/requirements.yml
   configuration/inventories/aws_ec2.yml
   configuration/inventories/group_vars/all.yml
-  configuration/inventories/group_vars/env_dev.yml
-  configuration/inventories/group_vars/env_prod.yml
   configuration/playbooks/deploy-website.yml
   configuration/roles/webserver/defaults/main.yml
   configuration/roles/webserver/handlers/main.yml

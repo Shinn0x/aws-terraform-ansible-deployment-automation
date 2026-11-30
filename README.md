@@ -7,7 +7,7 @@ Provisions AWS infrastructure with Terraform, configures the server and deploys 
 | dev | `https://agex-dev.example.com` |
 | prod | `https://agex.example.com` |
 
-`example.com` stands for your domain. The real one is set in `domain_name` and `website_hostname` in `infrastructure/environments/*/terraform.tfvars`. The hostname is also in `configuration/inventories/group_vars/env_<env>.yml` and in `Route53RecordManage` in `ci-policies/github-actions-policy.json`, so change all three together.
+`example.com` stands for your domain. The real one is set in the `TF_VAR_domain_name` and `TF_VAR_website_hostname` variables of each GitHub environment, and in your local `terraform.tfvars`. The hostname is also in `Route53RecordManage` in `ci-policies/github-actions-policy.json`, so change them together.
 
 ## How It Works
 
@@ -17,7 +17,7 @@ flowchart LR
     gha -->|OIDC| sts[AWS STS]
     sts -->|temporary credentials| gha
     gha -->|plan / apply| tf[Terraform]
-    tf <-->|state| state[(S3 state bucket)]
+    tf <-->|state| state[(S3 state bucket, one per environment)]
     tf -->|creates| infra[VPC, EC2, Elastic IP, IAM, S3, Route 53]
     gha -->|playbook over SSM| ans[Ansible]
     ans -->|nginx, website, HTTPS| ec2[EC2 web server]
@@ -25,7 +25,7 @@ flowchart LR
 ```
 
 1. A push to `main` starts the workflow.
-2. GitHub Actions gets temporary AWS credentials through OIDC.
+2. GitHub Actions gets temporary AWS credentials through OIDC, for the CI role of the job's GitHub environment.
 3. Terraform creates or updates the environment.
 4. Ansible connects over AWS Systems Manager (no SSH), installs nginx, copies the website and sets up HTTPS with Let's Encrypt.
 5. A health check confirms the site responds over HTTPS.
@@ -65,41 +65,59 @@ You need the AWS CLI, Terraform 1.10 or newer, Python 3.13 or newer, the GitHub 
    cp .env.example .env
    set -a && source .env && set +a
    ```
-2. **AWS setup.** Before the first deploy, create `.env.aws-bootstrap` and run [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap) on this repository. `bootstrap.sh` reads its settings from that file. It creates the state bucket, the GitHub OIDC provider and the CI role with its policies, and prints the commands to set the `AWS_ROLE_ARN` and `AWS_ACCOUNT_ID` repository secrets. See [`ci-policies/`](ci-policies/README.md#set-up).
+2. **AWS setup.** Before the first deploy, create `.env.aws-bootstrap` and run [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap) on this repository, once for each environment. `bootstrap.sh` reads its settings from that file. Each run creates that environment's state bucket and CI role with its policies. The GitHub OIDC provider the roles trust is made once per AWS account, by hand, before the first run. It prints the `gh secret set` commands for the environment's `AWS_ROLE_ARN` and the repository's `AWS_ACCOUNT_ID`. See [`ci-policies/`](ci-policies/README.md#set-up).
    ```bash
    cp .env.aws-bootstrap.example .env.aws-bootstrap   # fill in the account ID and repository ID
-   ~/path/to/aws-bootstrap/bootstrap.sh "$PWD"
+   ~/path/to/aws-bootstrap/bootstrap.sh "$PWD" dev
+   ~/path/to/aws-bootstrap/bootstrap.sh "$PWD" prod
    ```
-3. **Deploy.** Merge to `main`, which deploys dev. Deploy prod with a manual run:
+3. **GitHub environments.** Create `dev` and `prod` in **Settings → Environments**, with deployment branches set to `main`. Give each the `AWS_ROLE_ARN` secret and the Terraform variables. The names are the same in both, the values differ. See [Environments](.github/workflows/README.md#environments).
+4. **Deploy.** Merge to `main`, which deploys dev. Deploy prod with a manual run:
    ```bash
    gh workflow run deploy.yaml --ref main -f environment=prod
    ```
-4. **Destroy.** Run the Destroy workflow manually, with the environment name typed again in `confirm`:
+5. **Destroy.** Run the Destroy workflow manually, with the environment name typed again in `confirm`:
    ```bash
    gh workflow run destroy.yaml --ref main -f environment=dev -f confirm=dev
    ```
-   It deletes only the environment's resources. The state bucket and the CI role stay. See [Destroy](.github/workflows/README.md#destroy).
+   It deletes only the environment's resources. The environment's state bucket and CI role stay. See [Destroy](.github/workflows/README.md#destroy).
+
+## Environments
+
+dev and prod are separate in AWS and in GitHub. prod keeps the plain names, dev adds `-dev` at the end, the same rule `aws-bootstrap` uses.
+
+| | dev | prod |
+|---|---|---|
+| GitHub environment | `dev` | `prod` |
+| CI role | `github-actions-terraform-role-dev` | `github-actions-terraform-role` |
+| State | `s3://<bucket>-dev/environments/dev/` | `s3://<bucket>/environments/prod/` |
+| Resource names | `aws-terraform-ansible-deployment-automation-vpc-dev`, `…-web-dev`, `…-ansible-ssm-dev` | `aws-terraform-ansible-deployment-automation-vpc`, `…-web`, `…-ansible-ssm` |
+| `Environment` tag | `dev` | `prod` |
+| Website | `agex-dev.example.com` | `agex.example.com` |
+
+Each role trusts only jobs that run in its own GitHub environment on `main`. It can reach only its own environment's state, web server role, Ansible bucket, DNS record and SSM sessions, and it's denied EC2 changes to anything tagged with the other environment. See [Permissions](ci-policies/README.md#permissions).
 
 ## Local Values
 
-The AWS account ID is never committed. Two git-ignored files hold it, and each is made from a committed template:
+The AWS account ID is never committed. These files are git-ignored, and each is made from a committed template:
 
 | File | Template | Read by | Holds |
 |---|---|---|---|
 | `.env` | `.env.example` | Terraform, when you run it locally | `TF_VAR_aws_account_id`. Terraform refuses to run against any other account. |
-| `.env.aws-bootstrap` | `.env.aws-bootstrap.example` | `bootstrap.sh` in `aws-bootstrap` | This project's settings for the state bucket and the CI role. See [`ci-policies/`](ci-policies/README.md). |
+| `infrastructure/environments/<env>/terraform.tfvars` | `terraform.tfvars.example` in the same folder | Terraform, when you run it locally | The environment's settings: region, project name, network, instance type, domain |
+| `.env.aws-bootstrap` | `.env.aws-bootstrap.example` | `bootstrap.sh` in `aws-bootstrap` | This project's settings for the state buckets and the CI roles. See [`ci-policies/`](ci-policies/README.md). |
 
-CI gets the account ID from the `AWS_ACCOUNT_ID` repository secret.
+CI doesn't read these files. It gets the account ID from the `AWS_ACCOUNT_ID` repository secret, and the environment's settings from the variables of its GitHub environment. See [Environments](.github/workflows/README.md#environments).
 
 ## Security
 
 - No AWS access keys in GitHub. CI uses short-lived OIDC credentials.
-- The IAM role trusts only the `main` branch of this repository, matched by immutable owner and repository IDs.
-- CI permissions cover only the actions this project needs, in one account and region. Where AWS allows it, they are limited to this project's IAM roles, Ansible buckets, Route 53 records, SSM sessions and `environments/` state files.
+- Each environment has its own IAM role. It trusts only jobs in its GitHub environment on the `main` branch of this repository, matched by immutable owner and repository IDs.
+- CI permissions cover only the actions this project needs, in one account and region. Where AWS allows it, each role is limited to its own environment's IAM role, Ansible bucket, Route 53 record, SSM sessions and state files. EC2 changes to resources tagged with the other environment are denied.
 - No SSH. Port 22 is closed, and Ansible uses AWS Systems Manager.
 - The website is served over HTTPS only. HTTP redirects to HTTPS.
 - The instance requires IMDSv2 and has an encrypted disk.
-- The state bucket is private, encrypted and versioned.
+- The state buckets are private, encrypted and versioned.
 - `allowed_account_ids` stops Terraform if the credentials belong to a different account.
 - `main` is protected by a ruleset. Changes go through pull requests.
 
@@ -112,4 +130,5 @@ CI gets the account ID from the `AWS_ACCOUNT_ID` repository secret.
 - [x] CI split into validate, terraform and ansible workflows
 - [x] Manual destroy with a typed confirmation
 - [x] AWS setup moved to [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap). Its settings for this repository are in `.env.aws-bootstrap`, and the CI policies stay in `ci-policies/`.
+- [x] A state bucket, CI role and GitHub environment for each of dev and prod
 - [ ] prod deployed

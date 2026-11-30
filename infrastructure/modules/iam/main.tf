@@ -19,7 +19,7 @@ data "aws_iam_policy_document" "ec2_assume_role" {
 
 # Create the IAM role for the EC2 instance
 resource "aws_iam_role" "ec2" {
-  name               = "${var.name}-role"
+  name               = "${var.name}-role${var.name_suffix}"
   description        = "EC2 web server role: AWS Systems Manager access"
   assume_role_policy = data.aws_iam_policy_document.ec2_assume_role.json
 }
@@ -32,6 +32,6 @@ resource "aws_iam_role_policy_attachment" "ssm" {
 
 # Create the instance profile so EC2 can use the role
 resource "aws_iam_instance_profile" "ec2" {
-  name = "${var.name}-profile"
+  name = "${var.name}-profile${var.name_suffix}"
   role = aws_iam_role.ec2.name
 }

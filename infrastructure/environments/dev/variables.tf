@@ -1,4 +1,6 @@
-# Values are in terraform.tfvars, except aws_account_id (TF_VAR_aws_account_id).
+# No defaults. CI sets each value from the GitHub environment's variables (TF_VAR_<name>).
+# On your machine they come from terraform.tfvars, made from terraform.tfvars.example.
+# aws_account_id comes from TF_VAR_aws_account_id in both.
 
 # AWS region
 variable "aws_region" {

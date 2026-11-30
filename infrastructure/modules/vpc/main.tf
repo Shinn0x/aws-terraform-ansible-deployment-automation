@@ -10,7 +10,7 @@ resource "aws_vpc" "main" {
   enable_dns_hostnames = true
 
   tags = {
-    Name = "${var.name}-vpc"
+    Name = "${var.name}-vpc${var.name_suffix}"
   }
 }
 
@@ -22,7 +22,7 @@ resource "aws_subnet" "public" {
   map_public_ip_on_launch = true
 
   tags = {
-    Name = "${var.name}-public-subnet"
+    Name = "${var.name}-public-subnet${var.name_suffix}"
   }
 }
 
@@ -31,7 +31,7 @@ resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
 
   tags = {
-    Name = "${var.name}-igw"
+    Name = "${var.name}-igw${var.name_suffix}"
   }
 }
 
@@ -40,7 +40,7 @@ resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
 
   tags = {
-    Name = "${var.name}-public-rt"
+    Name = "${var.name}-public-rt${var.name_suffix}"
   }
 }
 

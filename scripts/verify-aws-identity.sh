@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Check the credentials are the expected role in the expected account
-# Usage: EXPECTED_ACCOUNT_ID=123456789012 ./scripts/verify-aws-identity.sh
+# Usage: EXPECTED_ACCOUNT_ID=123456789012 [EXPECTED_ROLE=github-actions-terraform-role-dev] ./scripts/verify-aws-identity.sh
+# EXPECTED_ROLE defaults to prod's role. The other environments add -<environment>.
 set -euo pipefail
 
 expected_account="${EXPECTED_ACCOUNT_ID:-}"

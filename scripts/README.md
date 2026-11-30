@@ -3,7 +3,7 @@
 | Script | Used by | Purpose |
 |---|---|---|
 | `health-check.sh` | The Ansible workflow, after each deploy | Checks the website is up |
-| `verify-aws-identity.sh` | The Terraform and Ansible workflows | Checks the credentials are `github-actions-terraform-role` in the expected account |
+| `verify-aws-identity.sh` | The Terraform and Ansible workflows | Checks the credentials are the environment's CI role in the expected account |
 | `create-structure.sh` | Manual | Creates the project folders and empty files. Existing files are not changed. |
 
 ## health-check.sh
@@ -24,4 +24,4 @@ It fails unless:
 EXPECTED_ACCOUNT_ID=123456789012 ./scripts/verify-aws-identity.sh
 ```
 
-It fails if the account ID is not set, the credentials belong to a different account, or the identity is not the expected role. `EXPECTED_ROLE` changes the role name.
+It fails if the account ID is not set, the credentials belong to a different account, or the identity is not the expected role. `EXPECTED_ROLE` is the role name. It defaults to prod's `github-actions-terraform-role`, and the workflows pass `github-actions-terraform-role-dev` for dev.

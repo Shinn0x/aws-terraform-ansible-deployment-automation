@@ -8,6 +8,7 @@ locals {
     ManagedBy   = "Terraform"
   }
 
-  # Prefix for resource names
-  name_prefix = "${var.project_name}-${local.environment}"
+  # Added to the end of every name. prod keeps the plain names, the others add
+  # -<environment>, the same rule aws-bootstrap uses for the buckets and CI roles.
+  name_suffix = local.environment == "prod" ? "" : "-${local.environment}"
 }

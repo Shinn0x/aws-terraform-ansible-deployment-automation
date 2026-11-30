@@ -2,7 +2,8 @@
 module "vpc" {
   source = "../../modules/vpc"
 
-  name               = local.name_prefix
+  name               = var.project_name
+  name_suffix        = local.name_suffix
   vpc_cidr           = var.vpc_cidr
   public_subnet_cidr = var.public_subnet_cidr
 }
@@ -11,7 +12,7 @@ module "vpc" {
 module "web_security_group" {
   source = "../../modules/security-group"
 
-  name   = "${local.name_prefix}-web"
+  name   = "${var.project_name}-web${local.name_suffix}"
   vpc_id = module.vpc.vpc_id
 }
 
@@ -19,14 +20,15 @@ module "web_security_group" {
 module "web_iam" {
   source = "../../modules/iam"
 
-  name = "${local.name_prefix}-web"
+  name        = "${var.project_name}-web"
+  name_suffix = local.name_suffix
 }
 
 # Create the web server
 module "web_server" {
   source = "../../modules/ec2"
 
-  name                  = "${local.name_prefix}-web"
+  name                  = "${var.project_name}-web${local.name_suffix}"
   instance_type         = var.instance_type
   subnet_id             = module.vpc.public_subnet_id
   security_group_id     = module.web_security_group.security_group_id
@@ -37,7 +39,7 @@ module "web_server" {
 module "ansible_bucket" {
   source = "../../modules/s3"
 
-  name = "${local.name_prefix}-ansible-ssm"
+  name = "${var.project_name}-ansible-ssm${local.name_suffix}"
 }
 
 # Point the website name to the web server

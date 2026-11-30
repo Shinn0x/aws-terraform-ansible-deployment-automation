@@ -19,7 +19,7 @@ The Ansible `amazon.aws.aws_ssm` connection uploads each file to this bucket, th
 module "ansible_bucket" {
   source = "../../modules/s3"
 
-  name = "${local.name_prefix}-ansible-ssm"
+  name = "${var.project_name}-ansible-ssm${local.name_suffix}"
 }
 ```
 

@@ -15,22 +15,24 @@ on:
         description: Must match the environment for a destroy
         type: string
         default: ""
+    # AWS_ROLE_ARN isn't passed in. It's a secret of the GitHub environment,
+    # and the job below runs in that environment.
     secrets:
-      AWS_ROLE_ARN:
-        required: true
       AWS_ACCOUNT_ID:
         required: true
     outputs:
       website_url:
         description: Website URL from the Terraform output
         value: ${{ jobs.apply.outputs.website_url }}
+      ansible_bucket_name:
+        description: Bucket Ansible uses to copy files over SSM, from the Terraform output
+        value: ${{ jobs.apply.outputs.ansible_bucket_name }}
 
 permissions:
   contents: read
   id-token: write
 
 env:
-  AWS_REGION: ap-southeast-1
   TF_VERSION: "1.17.2"
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
@@ -40,13 +42,27 @@ jobs:
     name: ${{ inputs.action == 'destroy' && 'Destroy' || 'Plan and apply' }} ${{ inputs.environment }}
     runs-on: ubuntu-latest
 
+    # The GitHub environment with the same name as the Terraform folder. Its secret
+    # AWS_ROLE_ARN and its variables are this environment's settings, and the
+    # environment's CI role trusts only jobs that run in it.
+    environment: ${{ inputs.environment }}
+
     # One apply per environment at a time
     concurrency:
       group: terraform-apply-${{ inputs.environment }}
       cancel-in-progress: false
 
+    # Same names in every GitHub environment, with that environment's values
     env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
       TF_VAR_aws_account_id: ${{ secrets.AWS_ACCOUNT_ID }}
+      TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+      TF_VAR_project_name: ${{ vars.TF_VAR_project_name }}
+      TF_VAR_vpc_cidr: ${{ vars.TF_VAR_vpc_cidr }}
+      TF_VAR_public_subnet_cidr: ${{ vars.TF_VAR_public_subnet_cidr }}
+      TF_VAR_instance_type: ${{ vars.TF_VAR_instance_type }}
+      TF_VAR_domain_name: ${{ vars.TF_VAR_domain_name }}
+      TF_VAR_website_hostname: ${{ vars.TF_VAR_website_hostname }}
 
     defaults:
       run:
@@ -54,6 +70,7 @@ jobs:
 
     outputs:
       website_url: ${{ steps.tf_out.outputs.website_url }}
+      ansible_bucket_name: ${{ steps.tf_out.outputs.ansible_bucket_name }}
 
     steps:
       # Stop a destroy unless the environment name was typed again
@@ -66,6 +83,24 @@ jobs:
         run: |
           if [[ "$CONFIRM" != "$TARGET_ENV" ]]; then
             echo "::error::Type '$TARGET_ENV' in the confirm box to destroy it."
+            exit 1
+          fi
+
+      # An unset variable is an empty string, which Terraform would take as a value
+      - name: Check the environment's settings
+        working-directory: .
+        env:
+          AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+          TARGET_ENV: ${{ inputs.environment }}
+        run: |
+          missing=()
+          for name in AWS_ROLE_ARN AWS_REGION TF_VAR_aws_account_id TF_VAR_project_name \
+            TF_VAR_vpc_cidr TF_VAR_public_subnet_cidr TF_VAR_instance_type \
+            TF_VAR_domain_name TF_VAR_website_hostname; do
+            [[ -n "${!name:-}" ]] || missing+=("$name")
+          done
+          if ((${#missing[@]} > 0)); then
+            echo "::error::Not set for the $TARGET_ENV environment: ${missing[*]}. AWS_ACCOUNT_ID is a repository secret, AWS_ROLE_ARN an environment secret, the others environment variables. See .github/workflows/README.md#environments."
             exit 1
           fi
 
@@ -87,15 +122,16 @@ jobs:
           role-session-name: GitHubActionsTerraform
           mask-aws-account-id: true
 
+      # Each environment has its own role. prod keeps the plain name, the others add -<environment>.
       - name: Verify AWS identity
         working-directory: .
         env:
           EXPECTED_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          EXPECTED_ROLE: github-actions-terraform-role${{ inputs.environment != 'prod' && format('-{0}', inputs.environment) || '' }}
         run: ./scripts/verify-aws-identity.sh
 
-      - name: Verify state bucket access
-        run: aws s3 ls "s3://shinn-terraform-state-foundation" > /dev/null
-
+      # The backend in the folder names the environment's own state bucket.
+      # init stops here if the role can't reach it.
       - name: Terraform init
         run: terraform init
 
@@ -107,7 +143,12 @@ jobs:
       - name: Terraform apply
         run: terraform apply tfplan
 
-      - name: Save the website URL
+      # Assigned first, so a failed terraform output stops the step instead of saving an empty value
+      - name: Save the outputs for Ansible
         if: inputs.action != 'destroy'
         id: tf_out
-        run: echo "website_url=$(terraform output -raw website_url)" >> "$GITHUB_OUTPUT"
+        run: |
+          website_url=$(terraform output -raw website_url)
+          ansible_bucket_name=$(terraform output -raw ansible_bucket_name)
+          echo "website_url=$website_url" >> "$GITHUB_OUTPUT"
+          echo "ansible_bucket_name=$ansible_bucket_name" >> "$GITHUB_OUTPUT"

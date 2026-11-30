@@ -1,9 +1,9 @@
 name: Destroy
 
 # Manual only. Deletes every resource in one environment.
-# The state bucket, the GitHub OIDC provider and the CI role come from
-# aws-bootstrap, so they stay. The environment's state file stays in the
-# bucket, with no resources in it.
+# The environment's state bucket and CI role come from aws-bootstrap, and the
+# GitHub OIDC provider belongs to the AWS account, so they stay. The
+# environment's state file stays in its bucket, with no resources in it.
 run-name: Destroy ${{ inputs.environment }}
 
 on:
@@ -33,11 +33,11 @@ jobs:
       actions: read
 
     steps:
-      # The IAM role trusts only main
+      # The CI roles trust only main
       - name: Check the branch
         if: github.ref != 'refs/heads/main'
         run: |
-          echo "::error::Destroy only runs on main, the only branch the IAM role trusts. Run it with --ref main."
+          echo "::error::Destroy only runs on main, the only branch the CI roles trust. Run it with --ref main."
           exit 1
 
       # A destroy that waited behind a deploy could start during the deploy's
@@ -68,5 +68,4 @@ jobs:
       action: destroy
       confirm: ${{ inputs.confirm }}
     secrets:
-      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}

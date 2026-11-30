@@ -174,8 +174,8 @@
                 "iam:UntagInstanceProfile"
             ],
             "Resource": [
-                "arn:aws:iam::${account_id}:role/aws-terraform-ansible-deployment-automation-*-web-role",
-                "arn:aws:iam::${account_id}:instance-profile/aws-terraform-ansible-deployment-automation-*-web-profile"
+                "arn:aws:iam::${account_id}:role/aws-terraform-ansible-deployment-automation-web-role${name_suffix}",
+                "arn:aws:iam::${account_id}:instance-profile/aws-terraform-ansible-deployment-automation-web-profile${name_suffix}"
             ]
         },
         {
@@ -185,7 +185,7 @@
                 "iam:AttachRolePolicy",
                 "iam:DetachRolePolicy"
             ],
-            "Resource": "arn:aws:iam::${account_id}:role/aws-terraform-ansible-deployment-automation-*-web-role",
+            "Resource": "arn:aws:iam::${account_id}:role/aws-terraform-ansible-deployment-automation-web-role${name_suffix}",
             "Condition": {
                 "ArnEquals": {
                     "iam:PolicyARN": "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
@@ -198,7 +198,7 @@
             "Action": [
                 "iam:PassRole"
             ],
-            "Resource": "arn:aws:iam::${account_id}:role/aws-terraform-ansible-deployment-automation-*-web-role",
+            "Resource": "arn:aws:iam::${account_id}:role/aws-terraform-ansible-deployment-automation-web-role${name_suffix}",
             "Condition": {
                 "StringEquals": {
                     "iam:PassedToService": "ec2.amazonaws.com"
@@ -228,8 +228,7 @@
             "Condition": {
                 "ForAllValues:StringEquals": {
                     "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
-                        "agex.localhostshinn.xyz",
-                        "agex-dev.localhostshinn.xyz"
+                        "agex${name_suffix}.localhostshinn.xyz"
                     ],
                     "route53:ChangeResourceRecordSetsRecordTypes": [
                         "A"
