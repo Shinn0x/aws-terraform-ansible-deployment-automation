@@ -65,7 +65,7 @@ You need the AWS CLI, Terraform 1.10 or newer, Python 3.13 or newer, the GitHub 
    cp .env.example .env
    set -a && source .env && set +a
    ```
-2. **AWS setup.** Before the first deploy, create `.env.aws-bootstrap` and run [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap) on this repository, once for each environment. `bootstrap.sh` reads its settings from that file. Each run creates that environment's state bucket and CI role with its policies. The GitHub OIDC provider the roles trust is made once per AWS account, by hand, before the first run. It prints the `gh secret set` commands for the environment's `AWS_ROLE_ARN` and the repository's `AWS_ACCOUNT_ID`. See [`ci-policies/`](ci-policies/README.md#set-up).
+2. **AWS setup.** Before the first deploy, create `.env.aws-bootstrap` and run [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap) on this repository, once for each environment. `bootstrap.sh` reads its settings from that file. Each run creates that environment's state bucket and CI role with its policies, and prints the `gh secret set` commands for the environment's `AWS_ROLE_ARN` and the repository's `AWS_ACCOUNT_ID`. Run them after step 3, because GitHub won't set a secret on an environment that doesn't exist yet. The GitHub OIDC provider the roles trust is made once per AWS account, by hand, before the first run. See [`ci-policies/`](ci-policies/README.md#set-up).
    ```bash
    cp .env.aws-bootstrap.example .env.aws-bootstrap   # fill in the account ID and repository ID
    ~/path/to/aws-bootstrap/bootstrap.sh "$PWD" dev
@@ -124,11 +124,13 @@ CI doesn't read these files. It gets the account ID from the `AWS_ACCOUNT_ID` re
 ## Project Status
 
 - [x] State bucket, GitHub OIDC role, trust policy and CI permissions
-- [x] dev and prod environments in Terraform, dev deployed by CI
+- [x] dev and prod environments in Terraform
 - [x] Ansible deploys the website over SSM, with HTTPS from Let's Encrypt
 - [x] Health check after every deploy
 - [x] CI split into validate, terraform and ansible workflows
 - [x] Manual destroy with a typed confirmation
 - [x] AWS setup moved to [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap). Its settings for this repository are in `.env.aws-bootstrap`, and the CI policies stay in `ci-policies/`.
-- [x] A state bucket, CI role and GitHub environment for each of dev and prod
-- [ ] prod deployed
+- [x] A GitHub environment, CI role and state bucket for each of dev and prod in the code, with dev's names ending in `-dev`
+- [x] The GitHub OIDC provider made once per AWS account by hand, outside any Terraform state
+- [ ] dev set up with `aws-bootstrap` and deployed on its own environment, role and bucket. dev ran on the old single-role setup until 30 November 2026, and was destroyed for the move.
+- [ ] prod set up and deployed, once dev checks out
