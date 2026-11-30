@@ -19,7 +19,7 @@ The module has no provider or backend. The environment that calls it configures 
 module "web_security_group" {
   source = "../../modules/security-group"
 
-  name   = "${local.name_prefix}-web"
+  name   = "${var.project_name}-web${local.name_suffix}"
   vpc_id = module.vpc.vpc_id
 }
 ```

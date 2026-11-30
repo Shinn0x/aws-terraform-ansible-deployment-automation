@@ -35,34 +35,41 @@ Each environment has the same files:
 
 | File | Contents |
 |---|---|
-| `backend.tf` | `terraform` block and S3 backend |
+| `backend.tf` | `terraform` block and S3 backend, in the environment's own state bucket |
 | `providers.tf` | AWS provider, `allowed_account_ids` and `default_tags` |
-| `locals.tf` | Environment name, tags, name prefix |
+| `locals.tf` | Environment name, tags, name suffix |
 | `variables.tf` | The settings this environment takes, with no defaults |
-| `terraform.tfvars` | This environment's values. Terraform loads it automatically, locally and in CI. |
+| `terraform.tfvars.example` | Template for `terraform.tfvars`, the git-ignored file with this environment's values for local runs. CI uses the GitHub environment's variables instead. |
 | `main.tf` | Calls the six modules |
 | `outputs.tf` | `vpc_id`, `public_subnet_id`, `security_group_id`, `instance_id`, `public_ip`, `website_url`, `ansible_bucket_name` |
 
 | Setting | dev | prod |
 |---|---|---|
-| State | `environments/dev/terraform.tfstate` | `environments/prod/terraform.tfstate` |
+| State bucket | `shinn-terraform-state-foundation-dev` | `shinn-terraform-state-foundation` |
+| State key | `environments/dev/terraform.tfstate` | `environments/prod/terraform.tfstate` |
+| CI role | `github-actions-terraform-role-dev` | `github-actions-terraform-role` |
+| Names | `<project_name>-<thing>-dev` | `<project_name>-<thing>` |
 | VPC CIDR | `10.20.0.0/16` | `10.30.0.0/16` |
 | Public subnet | `10.20.1.0/24` | `10.30.1.0/24` |
 | Instance type | `t3.micro` | `t3.micro` |
 | Website | `https://agex-dev.example.com` | `https://agex.example.com` |
 | Deployed by | A push to `main` that changes deployed files | A manual workflow run |
 
-- State is in `s3://shinn-terraform-state-foundation`, locked with the S3 lock file (`use_lockfile`). The bucket is created once by `aws-bootstrap`. See [AWS setup](../ci-policies/README.md#set-up). The keys must start with `environments/`, the only folder CI can read and write.
-- The VPC CIDR, subnet, instance type and website values above are in each environment's `terraform.tfvars`. `example.com` is a placeholder for the domain set there. It's committed because it holds no secrets. The AWS account ID comes from `TF_VAR_aws_account_id`. `project_name` and the website hostname are also used in `ci-policies/` and `configuration/inventories/`, so change them together.
-- Resource names start with `<project_name>-<environment>`, for example `aws-terraform-ansible-deployment-automation-dev-vpc`.
-- The environment name is fixed in `locals.tf`, so the dev folder can't create prod resources.
+- Each environment's state is in its own bucket, locked with the S3 lock file (`use_lockfile`). `aws-bootstrap` creates the buckets, one run per environment. See [AWS setup](../ci-policies/README.md#set-up). The key must start with `environments/<env>/`, the only folder that environment's CI role can read and write.
+- The VPC CIDR, subnet, instance type and website values above are variables of the environment in GitHub, which CI passes to Terraform as `TF_VAR_<name>`. See [Environments](../.github/workflows/README.md#environments). For local runs they're in `terraform.tfvars`, made from `terraform.tfvars.example`. `example.com` is a placeholder for the domain. The AWS account ID comes from `TF_VAR_aws_account_id`.
+- `project_name` and the website hostname are also used in `ci-policies/` and `configuration/inventories/aws_ec2.yml`, so change them together.
+- prod's resources have plain names, and dev's add `-dev` at the end, the same rule `aws-bootstrap` uses for the buckets and roles. For example, `aws-terraform-ansible-deployment-automation-vpc-dev` and `aws-terraform-ansible-deployment-automation-vpc`. The `Environment` tag is `dev` or `prod`.
+- The environment name is fixed in `locals.tf`, so the dev folder can't create prod resources. dev's CI role can't reach prod's state or names, or change EC2 resources tagged `Environment=prod`, either.
 
 ## Run Locally
+
+Use credentials that can reach the environment's state bucket, such as your own. The CI roles trust only GitHub.
 
 ```bash
 set -a && source .env && set +a
 
 cd infrastructure/environments/dev    # or prod
+cp terraform.tfvars.example terraform.tfvars    # once, then set your domain
 terraform init
 terraform plan
 terraform apply

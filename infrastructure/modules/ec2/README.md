@@ -27,7 +27,7 @@ The module has no provider or backend. The environment that calls it configures 
 module "web_server" {
   source = "../../modules/ec2"
 
-  name                  = "${local.name_prefix}-web"
+  name                  = "${var.project_name}-web${local.name_suffix}"
   instance_type         = "t3.micro"
   subnet_id             = module.vpc.public_subnet_id
   security_group_id     = module.web_security_group.security_group_id

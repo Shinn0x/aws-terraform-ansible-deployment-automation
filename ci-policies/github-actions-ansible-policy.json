@@ -31,7 +31,7 @@
                 "s3:GetReplicationConfiguration",
                 "s3:GetBucketObjectLockConfiguration"
             ],
-            "Resource": "arn:aws:s3:::aws-terraform-ansible-deployment-automation-*-ansible-ssm"
+            "Resource": "arn:aws:s3:::aws-terraform-ansible-deployment-automation-ansible-ssm${name_suffix}"
         },
         {
             "Sid": "AnsibleBucketObjects",
@@ -42,7 +42,7 @@
                 "s3:DeleteObject",
                 "s3:DeleteObjectVersion"
             ],
-            "Resource": "arn:aws:s3:::aws-terraform-ansible-deployment-automation-*-ansible-ssm/*"
+            "Resource": "arn:aws:s3:::aws-terraform-ansible-deployment-automation-ansible-ssm${name_suffix}/*"
         },
         {
             "Sid": "SsmSessionProjectInstances",
@@ -53,7 +53,8 @@
             "Resource": "arn:aws:ec2:${aws_region}:${account_id}:instance/*",
             "Condition": {
                 "StringEquals": {
-                    "ssm:resourceTag/Project": "aws-terraform-ansible-deployment-automation"
+                    "ssm:resourceTag/Project": "aws-terraform-ansible-deployment-automation",
+                    "ssm:resourceTag/Environment": "${environment}"
                 }
             }
         },
@@ -78,6 +79,59 @@
                     "ssm:resourceTag/aws:ssmmessages:session-id": [
                         "$${aws:userid}"
                     ]
+                }
+            }
+        },
+        {
+            "Sid": "DenyOtherEnvironments",
+            "Effect": "Deny",
+            "Action": [
+                "ec2:RunInstances",
+                "ec2:StartInstances",
+                "ec2:Stop*",
+                "ec2:Terminate*",
+                "ec2:ModifyInstanceAttribute",
+                "ec2:ModifyInstanceMetadataOptions",
+                "ec2:ModifyVolume",
+                "ec2:AssociateIamInstanceProfile",
+                "ec2:ReplaceIamInstanceProfileAssociation",
+                "ec2:DisassociateIamInstanceProfile",
+                "ec2:AssociateAddress",
+                "ec2:DisassociateAddress",
+                "ec2:Release*",
+                "ec2:CreateSecurityGroup",
+                "ec2:DeleteSecurityGroup",
+                "ec2:Authorize*",
+                "ec2:Revoke*",
+                "ec2:ModifySecurityGroupRules",
+                "ec2:UpdateSecurityGroupRuleDescriptionsIngress",
+                "ec2:UpdateSecurityGroupRuleDescriptionsEgress",
+                "ec2:ModifyVpcAttribute",
+                "ec2:DeleteVpc",
+                "ec2:CreateSubnet",
+                "ec2:ModifySubnetAttribute",
+                "ec2:DeleteSubnet",
+                "ec2:Attach*",
+                "ec2:Detach*",
+                "ec2:DeleteInternetGateway",
+                "ec2:CreateRouteTable",
+                "ec2:DeleteRouteTable",
+                "ec2:CreateRoute",
+                "ec2:ReplaceRoute",
+                "ec2:DeleteRoute",
+                "ec2:AssociateRouteTable",
+                "ec2:DisassociateRouteTable",
+                "ec2:ReplaceRouteTableAssociation",
+                "ec2:CreateTags",
+                "ec2:DeleteTags"
+            ],
+            "Resource": "*",
+            "Condition": {
+                "Null": {
+                    "aws:ResourceTag/Environment": "false"
+                },
+                "StringNotEquals": {
+                    "aws:ResourceTag/Environment": "${environment}"
                 }
             }
         }

@@ -8,12 +8,15 @@ on:
         type: string
         required: true
       website_url:
-        description: URL for the health check
+        description: Website URL from the Terraform output, for the hostname and the health check
         type: string
         required: true
-    secrets:
-      AWS_ROLE_ARN:
+      ansible_bucket_name:
+        description: Bucket for copying files over SSM, from the Terraform output
+        type: string
         required: true
+    # AWS_ROLE_ARN is a secret of the GitHub environment the job runs in
+    secrets:
       AWS_ACCOUNT_ID:
         required: true
 
@@ -22,13 +25,17 @@ permissions:
   id-token: write
 
 env:
-  AWS_REGION: ap-southeast-1
   SESSION_MANAGER_PLUGIN_VERSION: "1.2.896.0"
 
 jobs:
   configure:
     name: Configure ${{ inputs.environment }}
     runs-on: ubuntu-latest
+
+    # Same GitHub environment as the Terraform job, for its role and variables
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ inputs.website_url }}
 
     # One Ansible run per environment at a time
     concurrency:
@@ -37,12 +44,35 @@ jobs:
 
     env:
       TARGET_ENV: ${{ inputs.environment }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      # Both from the Terraform job, so a re-run of only this job configures what Terraform deployed
+      WEBSITE_URL: ${{ inputs.website_url }}
+      ANSIBLE_BUCKET: ${{ inputs.ansible_bucket_name }}
 
     defaults:
       run:
         working-directory: configuration
 
     steps:
+      - name: Check the environment's settings
+        working-directory: .
+        env:
+          AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+        run: |
+          missing=()
+          for name in AWS_ROLE_ARN AWS_REGION; do
+            [[ -n "${!name:-}" ]] || missing+=("$name")
+          done
+          if ((${#missing[@]} > 0)); then
+            echo "::error::Not set for the $TARGET_ENV environment: ${missing[*]}. See .github/workflows/README.md#environments."
+            exit 1
+          fi
+          # These come from the Terraform job's outputs, not from the GitHub environment
+          if [[ "$WEBSITE_URL" != https://?* || -z "$ANSIBLE_BUCKET" ]]; then
+            echo "::error::The Terraform job didn't output a website URL and an Ansible bucket. Check its 'Save the outputs for Ansible' step."
+            exit 1
+          fi
+
       - name: Checkout repository
         uses: actions/checkout@v7
 
@@ -58,6 +88,7 @@ jobs:
         working-directory: .
         env:
           EXPECTED_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          EXPECTED_ROLE: github-actions-terraform-role${{ inputs.environment != 'prod' && format('-{0}', inputs.environment) || '' }}
         run: ./scripts/verify-aws-identity.sh
 
       - name: Setup Python
@@ -79,11 +110,17 @@ jobs:
           sudo dpkg -i /tmp/session-manager-plugin.deb
           session-manager-plugin --version
 
+      # The bucket and hostname differ per environment, so they come from Terraform's outputs
+      # instead of group_vars. The hostname is the website URL without https://.
       - name: Run the playbook
-        run: ansible-playbook playbooks/deploy-website.yml -e target_env="$TARGET_ENV"
+        run: |
+          hostname="${WEBSITE_URL#https://}"
+          hostname="${hostname%/}"
+          ansible-playbook playbooks/deploy-website.yml \
+            -e target_env="$TARGET_ENV" \
+            -e ansible_aws_ssm_bucket_name="$ANSIBLE_BUCKET" \
+            -e webserver_server_name="$hostname"
 
       - name: Health check
         working-directory: .
-        env:
-          WEBSITE_URL: ${{ inputs.website_url }}
         run: ./scripts/health-check.sh "$WEBSITE_URL"

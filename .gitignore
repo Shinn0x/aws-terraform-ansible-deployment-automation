@@ -16,8 +16,6 @@ override.tf.json
 *.tfvars
 *.tfvars.json
 !*.tfvars.example
-# Each environment's settings. No secrets: the account ID comes from TF_VAR_aws_account_id.
-!infrastructure/environments/*/terraform.tfvars
 
 # Keep Terraform dependency lock file tracked
 # .terraform.lock.hcl

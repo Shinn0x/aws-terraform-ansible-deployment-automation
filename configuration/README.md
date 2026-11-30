@@ -10,7 +10,7 @@ configuration/
 ├── .ansible-lint
 ├── inventories/
 │   ├── aws_ec2.yml           finds the instances in AWS
-│   └── group_vars/           settings per environment
+│   └── group_vars/all.yml    SSM connection settings
 ├── playbooks/
 │   └── deploy-website.yml
 └── roles/
@@ -20,7 +20,7 @@ configuration/
 ## How It Connects
 
 - **No SSH.** Ansible connects through AWS Systems Manager (`amazon.aws.aws_ssm`). Port 22 is closed and there are no SSH keys.
-- **Files go through S3.** Ansible uploads each file to the environment's `*-ansible-ssm` bucket, and the instance downloads it from a presigned URL. The instance needs no S3 permissions.
+- **Files go through S3.** Ansible uploads each file to the environment's `…-ansible-ssm[-dev]` bucket, and the instance downloads it from a presigned URL. The instance needs no S3 permissions.
 - **Inventory.** `aws_ec2.yml` finds running instances by their `Project` tag and groups them by `Environment` tag: `env_dev` and `env_prod`.
 
 ## Settings
@@ -28,10 +28,12 @@ configuration/
 | Variable | Set in | Value |
 |---|---|---|
 | `ansible_connection`, `ansible_aws_ssm_region` | `group_vars/all.yml` | SSM connection in `ap-southeast-1` |
-| `ansible_aws_ssm_bucket_name` | `group_vars/env_<env>.yml` | The environment's Ansible bucket |
-| `webserver_server_name` | `group_vars/env_<env>.yml` | `agex-dev.example.com` or `agex.example.com` |
+| `ansible_aws_ssm_bucket_name` | `-e`, from the `ansible_bucket_name` Terraform output | The environment's Ansible bucket |
+| `webserver_server_name` | `-e`, the hostname in the `website_url` Terraform output | `agex-dev.example.com` or `agex.example.com` |
 | `webserver_root` | `roles/webserver/defaults` | `/var/www/agex` |
 | `webserver_acme_root` | `roles/webserver/defaults` | `/var/www/letsencrypt` |
+
+The bucket and hostname differ per environment, so the workflow passes them with `-e` from the Terraform job's outputs instead of keeping a copy here. The playbook's first play stops, before it touches any instance, if `target_env`, the bucket or the hostname is missing.
 
 ## What the Playbook Does
 
@@ -54,7 +56,9 @@ pip install -r requirements.txt
 ansible-galaxy collection install -r requirements.yml
 
 ansible-inventory --graph
-ansible-playbook playbooks/deploy-website.yml -e target_env=dev    # or prod
+ansible-playbook playbooks/deploy-website.yml -e target_env=dev \
+  -e ansible_aws_ssm_bucket_name="$(terraform -chdir=../infrastructure/environments/dev output -raw ansible_bucket_name)" \
+  -e webserver_server_name=agex-dev.example.com    # for prod: prod's folder and agex.example.com
 ansible-lint
 ```
 

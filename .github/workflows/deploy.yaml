@@ -47,7 +47,8 @@ jobs:
     name: Validate
     uses: ./.github/workflows/_validate.yaml
 
-  # Only on main, the only branch the IAM role trusts.
+  # Only on main, the only branch the CI roles trust. Each job runs in the GitHub
+  # environment it deploys, which gives it that environment's role and variables.
   # Push deploys dev. A manual run deploys dev or prod. Destroying is destroy.yaml.
   terraform:
     name: Terraform
@@ -60,7 +61,6 @@ jobs:
     with:
       environment: ${{ inputs.environment || 'dev' }}
     secrets:
-      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
 
   ansible:
@@ -73,6 +73,6 @@ jobs:
     with:
       environment: ${{ inputs.environment || 'dev' }}
       website_url: ${{ needs.terraform.outputs.website_url }}
+      ansible_bucket_name: ${{ needs.terraform.outputs.ansible_bucket_name }}
     secrets:
-      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}

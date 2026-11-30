@@ -4,9 +4,9 @@ Creates the IAM role and instance profile for the EC2 web server.
 
 | Resource | Name | Purpose |
 |---|---|---|
-| `aws_iam_role` | `<name>-role` | Role that EC2 is trusted to assume (`ec2.amazonaws.com`) |
+| `aws_iam_role` | `<name>-role<name_suffix>` | Role that EC2 is trusted to assume (`ec2.amazonaws.com`) |
 | `aws_iam_role_policy_attachment` | | Attaches `AmazonSSMManagedInstanceCore`, so the instance can use AWS Systems Manager |
-| `aws_iam_instance_profile` | `<name>-profile` | Makes the role usable by EC2 |
+| `aws_iam_instance_profile` | `<name>-profile<name_suffix>` | Makes the role usable by EC2 |
 
 With Systems Manager, Ansible and Session Manager reach the instance without SSH keys or an open SSH port.
 
@@ -18,7 +18,8 @@ The module has no provider or backend. The environment that calls it configures 
 module "web_iam" {
   source = "../../modules/iam"
 
-  name = "${local.name_prefix}-web"
+  name        = "${var.project_name}-web"
+  name_suffix = local.name_suffix    # "-dev", or "" for prod
 }
 ```
 
@@ -28,13 +29,14 @@ Attach it to the instance:
 iam_instance_profile = module.web_iam.instance_profile_name
 ```
 
-IAM names must be unique in the AWS account, so dev and prod need different names. `local.name_prefix` already includes the environment. The role name must be 64 characters or fewer: `<name>-role`.
+IAM names must be unique in the AWS account, so dev and prod need different names. The suffix gives dev `<name>-role-dev` and prod `<name>-role`, the names the CI policies allow. The role name must be 64 characters or fewer.
 
 ## Inputs
 
 | Name | Description |
 |---|---|
 | `name` | Base name for the role and instance profile |
+| `name_suffix` | Added after `-role` and `-profile`: `-<environment>`, or empty for prod |
 
 ## Outputs
 
