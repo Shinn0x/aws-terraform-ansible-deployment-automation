@@ -1,9 +1,9 @@
 name: Destroy
 
 # Manual only. Deletes every resource in one environment.
-# The environment's state bucket and CI role, and the GitHub OIDC provider,
-# come from aws-bootstrap, so they stay. The environment's state file stays in
-# its bucket, with no resources in it.
+# The environment's state bucket and CI role come from aws-bootstrap, and the
+# GitHub OIDC provider belongs to the AWS account, so they stay. The
+# environment's state file stays in its bucket, with no resources in it.
 run-name: Destroy ${{ inputs.environment }}
 
 on:

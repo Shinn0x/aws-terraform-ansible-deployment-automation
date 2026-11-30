@@ -12,7 +12,7 @@ IAM policies for the CI roles GitHub Actions assumes with OIDC. Each environment
 | `github-actions-policy.json` | `github-actions-terraform-policy[-dev]` | Terraform |
 | `github-actions-ansible-policy.json` | `github-actions-ansible-policy[-dev]` | Ansible |
 
-CI doesn't create or change these roles. The roles, their trust policies, the GitHub OIDC provider and the Terraform state buckets are set up from my machine with [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap), one run per environment. It also gives each role a state policy, and attaches the two policies in this folder. These two live here because they name this project's resources, so a new resource and its permission change in the same pull request.
+CI doesn't create or change these roles. The roles, their trust policies and the Terraform state buckets are set up from my machine with [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap), one run per environment. The GitHub OIDC provider they trust belongs to the AWS account, so it's created once by hand and no project's Terraform state tracks it. It also gives each role a state policy, and attaches the two policies in this folder. These two live here because they name this project's resources, so a new resource and its permission change in the same pull request.
 
 **`aws-bootstrap` reads its settings from `.env.aws-bootstrap` at the root of this repository.** `./bootstrap.sh <path to this repo> <environment>` loads that file and nothing else. It holds the AWS account ID, so it is git-ignored by the `.env.*` rule in `.gitignore`, and `bootstrap.sh` stops if it isn't.
 
@@ -27,9 +27,15 @@ cp .env.aws-bootstrap.example .env.aws-bootstrap   # then fill in the two empty 
 To run this project in another AWS account, set it up once before the first deploy. With `aws-bootstrap`:
 
 1. Store your GitHub account name and ID in Parameter Store as `/github/username` and `/github/account-id`, in the region you deploy to. See [Usage](https://github.com/Shinn0x/aws-bootstrap#usage) in `aws-bootstrap`.
-2. Copy `.env.aws-bootstrap.example` to `.env.aws-bootstrap` and fill in the account ID and repository ID. If you change `STATE_BUCKET_NAME`, change the bucket in `infrastructure/environments/prod/backend.tf`, and `<STATE_BUCKET_NAME>-dev` in `infrastructure/environments/dev/backend.tf`. `STATE_PREFIX` must stay `environments`, the folder the state keys start with.
-3. From `aws-bootstrap`, run `./bootstrap.sh <path to this repo> dev`, then `./bootstrap.sh <path to this repo> prod`.
-4. Create the `dev` and `prod` GitHub environments, and set each one's `AWS_ROLE_ARN` secret and variables. Set the `AWS_ACCOUNT_ID` repository secret once. The script prints the `gh secret set` commands. See [Environments](../.github/workflows/README.md#environments).
+2. Create the GitHub OIDC provider, if the account doesn't have one yet. `bootstrap.sh` stops before changing anything if it's missing.
+   ```bash
+   aws iam create-open-id-connect-provider \
+     --url https://token.actions.githubusercontent.com \
+     --client-id-list sts.amazonaws.com
+   ```
+3. Copy `.env.aws-bootstrap.example` to `.env.aws-bootstrap` and fill in the account ID and repository ID. If you change `STATE_BUCKET_NAME`, change the bucket in `infrastructure/environments/prod/backend.tf`, and `<STATE_BUCKET_NAME>-dev` in `infrastructure/environments/dev/backend.tf`. `STATE_PREFIX` must stay `environments`, the folder the state keys start with.
+4. From `aws-bootstrap`, run `./bootstrap.sh <path to this repo> dev`, then `./bootstrap.sh <path to this repo> prod`.
+5. Create the `dev` and `prod` GitHub environments, and set each one's `AWS_ROLE_ARN` secret and variables. Set the `AWS_ACCOUNT_ID` repository secret once. The script prints the `gh secret set` commands. See [Environments](../.github/workflows/README.md#environments).
 
 Without `aws-bootstrap`, create the same things by hand, for each environment:
 

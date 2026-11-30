@@ -46,7 +46,7 @@ gh run watch
 - Terraform runs `plan -destroy`, then applies that plan. There is no Ansible stage.
 - If `confirm` doesn't match the environment, the run stops before logging in to AWS.
 - The **Check** job fails first, with an error, if the run isn't on `main`, or if a Deploy run (not a pull request) is in progress or waiting. A destroy that waited behind a deploy could start during the deploy's Ansible job, or be cancelled by the next deploy. Let the deploy finish, or cancel it, then run Destroy again.
-- The environment's state bucket and CI role, and the GitHub OIDC provider, come from `aws-bootstrap`, and the Route 53 hosted zone already existed. This repository doesn't manage any of them, so they stay. The environment's state file stays in its bucket too, with no resources in it.
+- The environment's state bucket and CI role come from `aws-bootstrap`, the GitHub OIDC provider was created once for the AWS account, and the Route 53 hosted zone already existed. This repository doesn't manage any of them, so they stay. The environment's state file stays in its bucket too, with no resources in it.
 - A push to `main` that changes deployed files creates dev again. To keep it down, disable the deploy workflow after the destroy: `gh workflow disable deploy.yaml`. `destroy.yaml` still works while it's disabled.
 
 ## Jobs

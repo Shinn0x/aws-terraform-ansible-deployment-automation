@@ -65,7 +65,7 @@ You need the AWS CLI, Terraform 1.10 or newer, Python 3.13 or newer, the GitHub 
    cp .env.example .env
    set -a && source .env && set +a
    ```
-2. **AWS setup.** Before the first deploy, create `.env.aws-bootstrap` and run [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap) on this repository, once for each environment. `bootstrap.sh` reads its settings from that file. Each run creates that environment's state bucket and CI role with its policies, and the GitHub OIDC provider the first time. It prints the `gh secret set` commands for the environment's `AWS_ROLE_ARN` and the repository's `AWS_ACCOUNT_ID`. See [`ci-policies/`](ci-policies/README.md#set-up).
+2. **AWS setup.** Before the first deploy, create `.env.aws-bootstrap` and run [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap) on this repository, once for each environment. `bootstrap.sh` reads its settings from that file. Each run creates that environment's state bucket and CI role with its policies. The GitHub OIDC provider the roles trust is made once per AWS account, by hand, before the first run. It prints the `gh secret set` commands for the environment's `AWS_ROLE_ARN` and the repository's `AWS_ACCOUNT_ID`. See [`ci-policies/`](ci-policies/README.md#set-up).
    ```bash
    cp .env.aws-bootstrap.example .env.aws-bootstrap   # fill in the account ID and repository ID
    ~/path/to/aws-bootstrap/bootstrap.sh "$PWD" dev
