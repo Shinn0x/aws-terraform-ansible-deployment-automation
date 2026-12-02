@@ -228,7 +228,7 @@
             "Condition": {
                 "ForAllValues:StringEquals": {
                     "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
-                        "agex${name_suffix}.localhostshinn.xyz"
+                        "agex${name_suffix}.ops31.tech"
                     ],
                     "route53:ChangeResourceRecordSetsRecordTypes": [
                         "A"
