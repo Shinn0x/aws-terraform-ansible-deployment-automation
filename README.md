@@ -132,5 +132,6 @@ CI doesn't read these files. It gets the account ID from the `AWS_ACCOUNT_ID` re
 - [x] AWS setup moved to [`aws-bootstrap`](https://github.com/Shinn0x/aws-bootstrap). Its settings for this repository are in `.env.aws-bootstrap`, and the CI policies stay in `ci-policies/`.
 - [x] A GitHub environment, CI role and state bucket for each of dev and prod in the code, with dev's names ending in `-dev`
 - [x] The GitHub OIDC provider made once per AWS account by hand, outside any Terraform state
-- [ ] dev set up with `aws-bootstrap` and deployed on its own environment, role and bucket. dev ran on the old single-role setup until 30 November 2026, and was destroyed for the move.
+- [x] dev set up with `aws-bootstrap` on 3 December 2026: its state bucket, CI role and GitHub environment, for `agex-dev.ops31.tech`
+- [ ] dev deployed on its own environment, role and bucket. dev ran on the old single-role setup until 30 November 2026, and was destroyed for the move.
 - [ ] prod set up and deployed, once dev checks out
