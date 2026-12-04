@@ -1,0 +1,23 @@
+# Managed by Ansible
+# JSON access log for the Agex site, one line per request. The CloudWatch agent
+# sends it to CloudWatch Logs, where Logs Insights reads the fields as they are.
+# status, body_bytes_sent and request_time aren't quoted, so they're JSON
+# numbers and the 5xx metric filter can compare status with >= 500.
+#
+# nginx must read a log_format before an access_log uses it, and it reads
+# conf.d in name order. This file's name sorts before agex.conf and
+# agex-ssl.conf, which use the format.
+log_format agex_json escape=json
+    '{'
+        '"time":"$time_iso8601",'
+        '"remote_addr":"$remote_addr",'
+        '"host":"$host",'
+        '"method":"$request_method",'
+        '"uri":"$request_uri",'
+        '"protocol":"$server_protocol",'
+        '"status":$status,'
+        '"body_bytes_sent":$body_bytes_sent,'
+        '"request_time":$request_time,'
+        '"referer":"$http_referer",'
+        '"user_agent":"$http_user_agent"'
+    '}';

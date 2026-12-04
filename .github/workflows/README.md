@@ -7,7 +7,7 @@ Two entry points call one reusable workflow per stage: `deploy.yaml` creates or 
 | `deploy.yaml` | Triggers, then validate → terraform → ansible |
 | `destroy.yaml` | Manual only. Terraform destroy for one environment. |
 | `_validate.yaml` | `terraform fmt -check`, `terraform validate` for each environment, a JSON check of `ci-policies/`, `ansible-lint`. No AWS access. |
-| `_terraform.yaml` | `terraform plan` and `apply`, or a destroy, for one environment. Outputs the website URL and the Ansible bucket. Called by both. |
+| `_terraform.yaml` | `terraform plan` and `apply`, or a destroy, for one environment. Outputs the website URL, the Ansible bucket and the nginx log groups. Called by both. |
 | `_ansible.yaml` | The playbook over SSM, then `scripts/health-check.sh` |
 
 Files that start with `_` are only called by `deploy.yaml` and `destroy.yaml`.
@@ -52,7 +52,7 @@ gh run watch
 ## Jobs
 
 - **Terraform:** checks the environment's secret and variables are set, logs in with OIDC as the environment's role, checks the identity with `scripts/verify-aws-identity.sh`, then runs `plan -out=tfplan` (`plan -destroy` in `destroy.yaml`) and `apply tfplan` in `infrastructure/environments/<env>`. `terraform init` stops if the role can't reach the state bucket in `backend.tf`.
-- **Ansible:** logs in with the same role, installs Python 3.13, the pinned packages from `configuration/requirements.txt` and Session Manager plugin `1.2.896.0`, runs `deploy-website.yml` with the Ansible bucket and the website hostname from the Terraform job's outputs, then the health check. A re-run of only this job uses the same outputs.
+- **Ansible:** logs in with the same role, installs Python 3.13, the pinned packages from `configuration/requirements.txt` and Session Manager plugin `1.2.896.0`, runs `deploy-website.yml` with the Ansible bucket, the website hostname and the nginx log groups from the Terraform job's outputs, then the health check. A re-run of only this job uses the same outputs.
 - **Check** (Destroy only): fails unless the run is on `main` and no Deploy run is in progress or waiting. See [Destroy](#destroy).
 - Terraform jobs for the same environment never run at the same time, in either workflow. A new one waits for the current one. GitHub keeps only one waiting job per group, so if another queues, the older waiting one is cancelled. Ansible jobs follow the same rule in their own group.
 - If Ansible fails, Terraform has already finished. Fix the problem and re-run only the failed job.
@@ -66,6 +66,7 @@ Create each one with deployment branches limited to `main`. For prod you can als
 | Name | Kind | dev | prod |
 |---|---|---|---|
 | `AWS_ROLE_ARN` | Environment secret | ARN of `github-actions-terraform-role-dev` | ARN of `github-actions-terraform-role` |
+| `ALERT_EMAIL` | Environment secret | Email address for dev's 5xx alarm | Email address for prod's 5xx alarm |
 | `AWS_REGION` | Environment variable | `ap-southeast-1` | `ap-southeast-1` |
 | `TF_VAR_project_name` | Environment variable | `aws-terraform-ansible-deployment-automation` | `aws-terraform-ansible-deployment-automation` |
 | `TF_VAR_vpc_cidr` | Environment variable | `10.20.0.0/16` | `10.30.0.0/16` |
@@ -75,17 +76,18 @@ Create each one with deployment branches limited to `main`. For prod you can als
 | `TF_VAR_website_hostname` | Environment variable | `agex-dev.example.com` | `agex.example.com` |
 | `AWS_ACCOUNT_ID` | Repository secret | Same for both. Same as `TF_VAR_aws_account_id` in `.env` and `AWS_ACCOUNT_ID` in `.env.aws-bootstrap`. | |
 
-`bootstrap.sh` in `aws-bootstrap` prints each role's ARN, with the `gh secret set` commands. The variables have the same values as `terraform.tfvars.example` in each environment folder, with your domain. `AWS_REGION` is also passed to Terraform as `TF_VAR_aws_region`.
+`bootstrap.sh` in `aws-bootstrap` prints each role's ARN, with the `gh secret set` commands. The variables have the same values as `terraform.tfvars.example` in each environment folder, with your domain. `AWS_REGION` is also passed to Terraform as `TF_VAR_aws_region`, and `ALERT_EMAIL` as `TF_VAR_alert_email`. The email address is a secret so it's masked in the logs, and Terraform marks it sensitive so plans don't show it either. After the first deploy, AWS emails the address a confirmation link. No alerts arrive until it's clicked.
 
 ```bash
 gh secret set AWS_ROLE_ARN --env dev --body '<ARN from bootstrap.sh dev>'
+gh secret set ALERT_EMAIL --env dev    # prompts for the address, so it isn't in your shell history
 gh variable set TF_VAR_vpc_cidr --env dev --body 10.20.0.0/16
 gh variable list --env dev
 ```
 
 An unset variable reaches the job as an empty string, so the Terraform job checks every value first and stops with the names of the missing ones. The Ansible job checks its role and region the same way. The account ID is masked in the logs.
 
-`deploy.yaml` and `destroy.yaml` pass `AWS_ROLE_ARN` to the called workflows by name, although it exists only in the environment. GitHub reads it from the environment of the job that uses it. If a caller doesn't pass it, it arrives empty, with no error, and the check above stops the job.
+`deploy.yaml` and `destroy.yaml` pass `AWS_ROLE_ARN` and `ALERT_EMAIL` to the called workflows by name, although they exist only in the environment. GitHub reads them from the environment of the job that uses them. If a caller doesn't pass one, it arrives empty, with no error, and the check above stops the job.
 
 **Keep `AWS_REGION` and `TF_VAR_project_name` the same in both environments.** They're variables so Terraform gets them like the others, but other files have them fixed:
 

@@ -6,9 +6,12 @@ Creates the IAM role and instance profile for the EC2 web server.
 |---|---|---|
 | `aws_iam_role` | `<name>-role<name_suffix>` | Role that EC2 is trusted to assume (`ec2.amazonaws.com`) |
 | `aws_iam_role_policy_attachment` | | Attaches `AmazonSSMManagedInstanceCore`, so the instance can use AWS Systems Manager |
+| `aws_iam_role_policy_attachment` | | Attaches `CloudWatchAgentServerPolicy`, so the CloudWatch agent can send the nginx logs |
 | `aws_iam_instance_profile` | `<name>-profile<name_suffix>` | Makes the role usable by EC2 |
 
 With Systems Manager, Ansible and Session Manager reach the instance without SSH keys or an open SSH port.
+
+Both policies are AWS managed. The CI role may attach only these two to the instance role, and can't write the role's permissions itself, so it can't give the instance (and, through an SSM session, itself) anything more. `CloudWatchAgentServerPolicy` lets the instance write to any log group and send metrics in the account, not only its own log groups. That's the trade-off for keeping CI's permissions closed.
 
 The module has no provider or backend. The environment that calls it configures the provider, and its `default_tags` add `Project`, `Environment` and `ManagedBy`.
 

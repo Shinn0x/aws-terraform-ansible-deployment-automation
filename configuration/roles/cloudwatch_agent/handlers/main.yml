@@ -1,0 +1,9 @@
+---
+# Checks the config, saves it in the agent's own format and restarts the agent
+- name: Load the CloudWatch agent config
+  ansible.builtin.command:
+    cmd: >-
+      /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl
+      -a fetch-config -m ec2 -s
+      -c file:{{ cloudwatch_agent_config }}
+  changed_when: true

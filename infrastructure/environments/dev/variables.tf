@@ -54,3 +54,16 @@ variable "website_hostname" {
   description = "DNS name for the website"
   type        = string
 }
+
+# Email address for the 5xx alarm, from TF_VAR_alert_email (.env locally, the
+# ALERT_EMAIL environment secret in CI). Sensitive, so plans don't show it.
+variable "alert_email" {
+  description = "Email address the 5xx alarm notifies"
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = can(regex("^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$", var.alert_email))
+    error_message = "alert_email must be an email address."
+  }
+}

@@ -1,0 +1,28 @@
+{# Managed by Ansible. JSON has no comments, so the notes are here:
+   - run_as_user root: the cwagent user can't read /var/log/nginx.
+   - No retention_in_days: Terraform creates the log groups and sets their
+     retention, and the instance role can't change it.
+   - {instance_id} is filled in by the agent, one log stream per instance. #}
+{
+  "agent": {
+    "run_as_user": "root"
+  },
+  "logs": {
+    "logs_collected": {
+      "files": {
+        "collect_list": [
+          {
+            "file_path": {{ cloudwatch_agent_access_log | to_json }},
+            "log_group_name": {{ cloudwatch_agent_access_log_group | to_json }},
+            "log_stream_name": "{instance_id}"
+          },
+          {
+            "file_path": {{ cloudwatch_agent_error_log | to_json }},
+            "log_group_name": {{ cloudwatch_agent_error_log_group | to_json }},
+            "log_stream_name": "{instance_id}"
+          }
+        ]
+      }
+    }
+  }
+}

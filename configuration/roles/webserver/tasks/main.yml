@@ -31,6 +31,15 @@
     mode: "0644"
     directory_mode: "0755"
 
+- name: Add the JSON log format
+  ansible.builtin.template:
+    src: agex-log-format.conf.j2
+    dest: /etc/nginx/conf.d/agex-log-format.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload nginx
+
 - name: Add the nginx site config
   ansible.builtin.template:
     src: agex.conf.j2

@@ -5,6 +5,9 @@ server {
     server_name {{ webserver_server_name }};
     server_tokens off;
 
+    # JSON log, sent to CloudWatch by the agent
+    access_log {{ webserver_access_log }} agex_json;
+
     # Let's Encrypt checks this path to prove you own the domain
     location /.well-known/acme-challenge/ {
         root {{ webserver_acme_root }};

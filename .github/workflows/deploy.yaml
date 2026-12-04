@@ -60,11 +60,12 @@ jobs:
       id-token: write
     with:
       environment: ${{ inputs.environment || 'dev' }}
-    # AWS_ROLE_ARN exists only in the GitHub environment. Passed by name, the
-    # called job reads it from its own environment.
+    # AWS_ROLE_ARN and ALERT_EMAIL exist only in the GitHub environment. Passed
+    # by name, the called job reads them from its own environment.
     secrets:
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
       AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+      ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
 
   ansible:
     name: Ansible
@@ -77,6 +78,8 @@ jobs:
       environment: ${{ inputs.environment || 'dev' }}
       website_url: ${{ needs.terraform.outputs.website_url }}
       ansible_bucket_name: ${{ needs.terraform.outputs.ansible_bucket_name }}
+      nginx_access_log_group: ${{ needs.terraform.outputs.nginx_access_log_group }}
+      nginx_error_log_group: ${{ needs.terraform.outputs.nginx_error_log_group }}
     secrets:
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
       AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}

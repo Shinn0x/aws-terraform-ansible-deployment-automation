@@ -85,17 +85,23 @@ Listing shows the names of every file in the bucket, but the `aws-bootstrap` sta
 | `InstanceManage` | Launch, change and terminate the instance |
 | `ElasticIpManage` | The Elastic IP |
 | `AmiParameterRead` | Only the Amazon Linux 2023 AMI parameter |
-| `InstanceRoleManage`, `InstanceRoleSsmPolicyOnly` | Only the environment's web server role and instance profile, with only `AmazonSSMManagedInstanceCore` attached |
+| `InstanceRoleManage`, `InstanceRoleManagedPoliciesOnly` | Only the environment's web server role and instance profile, with only the AWS managed `AmazonSSMManagedInstanceCore` and `CloudWatchAgentServerPolicy` attached |
 | `InstanceRolePass` | `iam:PassRole` for the environment's web server role, only to EC2 |
 | `Route53Read`, `Route53RecordManage` | Read the zone, and change only the environment's A record: `agex-dev` for dev, `agex` for prod |
 
-**`github-actions-ansible-policy.json`** (Ansible). It is a separate policy because the Terraform one is near the 6,144-character IAM limit. `DenyOtherEnvironments` is here for the same reason. A Deny applies to the whole role, whichever of its policies holds it.
+CI can't write the web server role's permissions, only attach those two AWS managed policies. Otherwise it could give the instance any permission and use it through an SSM session.
+
+**`github-actions-ansible-policy.json`** (Ansible). It is a separate policy because the Terraform one is near the 6,144-character IAM limit. `DenyOtherEnvironments` and the CloudWatch and SNS statements Terraform uses are here for the same reason. A statement applies to the whole role, whichever of its policies holds it.
 
 | Statement | Allows |
 |---|---|
 | `AnsibleBucketManage`, `AnsibleBucketObjects` | Only the environment's `…-ansible-ssm[-dev]` bucket and its files |
 | `SsmSessionProjectInstances`, `SsmSessionDocument` | `ssm:StartSession` on instances tagged with this project and the role's `Environment`, with the default shell document |
 | `SsmOwnSessions` | End or resume only sessions the role started |
+| `LogGroupsRead` | `logs:DescribeLogGroups`, limited to the region (it can't be scoped to a log group) |
+| `NginxLogGroupsManage` | Create, delete, tag and set the retention and metric filters of only the environment's log groups: `/aws-terraform-ansible-deployment-automation-dev/*` for dev, `/aws-terraform-ansible-deployment-automation/*` for prod |
+| `AlertTopicManage` | Only the environment's `…-alerts[-dev]` SNS topic and its subscriptions |
+| `NginxAlarmManage` | Only the environment's `…-nginx-5xx[-dev]` alarm |
 | `DenyOtherEnvironments` | Denies the EC2 changes Terraform makes (and tagging) on any resource whose `Environment` tag isn't the role's own environment |
 
 The Terraform policy's EC2 statements allow every VPC, subnet, security group, instance and Elastic IP in the region, because a new resource has no tags to check yet. `DenyOtherEnvironments` takes back the changes to resources tagged with the other environment, including adding or removing tags, so a dev job can't stop prod's instance, or retag it `Environment=dev` to open an SSM session on it. A resource AWS creates without tags isn't covered. Here that's the instance's network interface. The root volume gets the tags from `default_tags`. Its action list names the changes one by one, because Access Analyzer warns that a wildcard like `ec2:*` includes actions that don't support the tag key.
