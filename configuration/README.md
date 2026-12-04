@@ -44,7 +44,7 @@ The bucket, hostname and log groups differ per environment, so the workflow pass
 - **Access log.** The Agex site logs each request as one JSON line in `/var/log/nginx/agex-access.log`, with the format in `agex-log-format.conf`: `time`, `remote_addr`, `host`, `method`, `uri`, `protocol`, `status`, `body_bytes_sent`, `request_time`, `referer`, `user_agent`. `status`, `body_bytes_sent` and `request_time` are numbers, so CloudWatch Logs Insights and the 5xx metric filter can compare them. nginx reads `conf.d` in name order and needs the format before a server uses it, so the file name must sort before `agex.conf` and `agex-ssl.conf`.
 - **Other requests.** Requests to the server's IP address, or for any other name, go to the nginx package's default server, which keeps writing its own `access.log`. That one isn't sent to CloudWatch.
 - **Error log.** `/var/log/nginx/error.log`, for all of nginx.
-- **CloudWatch agent.** The `cloudwatch_agent` role installs `amazon-cloudwatch-agent` from the Amazon Linux repository and sends both files to their log groups, one log stream per instance ID. It runs as root because the `cwagent` user can't read `/var/log/nginx`. The instance role's `CloudWatchAgentServerPolicy` lets it write.
+- **CloudWatch agent.** The `cloudwatch_agent` role installs `amazon-cloudwatch-agent` from the Amazon Linux repository and sends both files to their log groups, one log stream per instance ID. It runs as root because the `cwagent` user can't read `/var/log/nginx`. The instance role's `CloudWatchAgentServerPolicy` lets it write. On its first start it sends what's already in the files, so the error log group starts with nginx's earlier lines.
 
 Find the 5xx responses in Logs Insights, on the access log group:
 
