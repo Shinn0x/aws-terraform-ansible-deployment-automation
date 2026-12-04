@@ -85,6 +85,8 @@ gh variable list --env dev
 
 An unset variable reaches the job as an empty string, so the Terraform job checks every value first and stops with the names of the missing ones. The Ansible job checks its role and region the same way. The account ID is masked in the logs.
 
+`deploy.yaml` and `destroy.yaml` pass `AWS_ROLE_ARN` to the called workflows by name, although it exists only in the environment. GitHub reads it from the environment of the job that uses it. If a caller doesn't pass it, it arrives empty, with no error, and the check above stops the job.
+
 **Keep `AWS_REGION` and `TF_VAR_project_name` the same in both environments.** They're variables so Terraform gets them like the others, but other files have them fixed:
 
 - the region: `region` in each `backend.tf`, `regions` in `configuration/inventories/aws_ec2.yml`, `ansible_aws_ssm_region` in `group_vars/all.yml`, and `AWS_REGION` in `.env.aws-bootstrap`, which fills in the policies;

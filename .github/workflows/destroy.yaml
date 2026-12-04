@@ -67,5 +67,8 @@ jobs:
       environment: ${{ inputs.environment }}
       action: destroy
       confirm: ${{ inputs.confirm }}
+    # AWS_ROLE_ARN exists only in the GitHub environment. Passed by name, the
+    # called job reads it from its own environment.
     secrets:
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}

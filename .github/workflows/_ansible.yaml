@@ -15,9 +15,12 @@ on:
         description: Bucket for copying files over SSM, from the Terraform output
         type: string
         required: true
-    # AWS_ROLE_ARN is a secret of the GitHub environment the job runs in
+    # AWS_ROLE_ARN is a secret of the GitHub environment the job runs in.
+    # The caller still has to pass it by name, or it arrives empty.
     secrets:
       AWS_ACCOUNT_ID:
+        required: true
+      AWS_ROLE_ARN:
         required: true
 
 permissions:
