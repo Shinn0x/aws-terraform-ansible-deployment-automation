@@ -35,6 +35,16 @@ module "web_server" {
   instance_profile_name = module.web_iam.instance_profile_name
 }
 
+# Create the nginx log groups, and the alarm that emails on 5xx errors
+module "monitoring" {
+  source = "../../modules/monitoring"
+
+  name               = var.project_name
+  name_suffix        = local.name_suffix
+  log_retention_days = local.log_retention_days
+  alert_email        = var.alert_email
+}
+
 # Create the bucket Ansible uses to copy files over SSM
 module "ansible_bucket" {
   source = "../../modules/s3"

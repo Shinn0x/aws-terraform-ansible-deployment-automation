@@ -32,3 +32,13 @@ output "ansible_bucket_name" {
   description = "S3 bucket for Ansible file transfers over SSM"
   value       = module.ansible_bucket.bucket_name
 }
+
+output "nginx_access_log_group" {
+  description = "CloudWatch log group for the nginx access log"
+  value       = module.monitoring.nginx_access_log_group
+}
+
+output "nginx_error_log_group" {
+  description = "CloudWatch log group for the nginx error log"
+  value       = module.monitoring.nginx_error_log_group
+}
