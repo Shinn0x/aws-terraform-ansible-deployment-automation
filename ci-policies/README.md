@@ -108,6 +108,8 @@ The Terraform policy's EC2 statements allow every VPC, subnet, security group, i
 
 The rendered policies for both environments pass IAM Access Analyzer `ValidatePolicy` with no findings.
 
+To check a role after `bootstrap.sh`, use the IAM policy simulator (`aws iam simulate-principal-policy`) with the role's ARN, the actions and the resource ARNs. It gets one thing wrong here: it reports `sns:Unsubscribe`, `sns:GetSubscriptionAttributes` and `sns:SetSubscriptionAttributes` as denied for any resource ARN, even under `"Resource": "*"`. SNS itself checks them against the topic ARN, so `AlertTopicManage` covers them. That was tested on 5 December 2026 with temporary credentials limited to that one statement: SNS allowed the calls for dev's topic, and denied them for prod's topic.
+
 If you rename the website records (the `TF_VAR_website_hostname` variable of a GitHub environment), update `Route53RecordManage` too.
 
 ## Changing the Policies

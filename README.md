@@ -138,5 +138,5 @@ CI doesn't read these files. It gets the account ID from the `AWS_ACCOUNT_ID` re
 - [x] The GitHub OIDC provider made once per AWS account by hand, outside any Terraform state
 - [x] dev set up with `aws-bootstrap` on 3 December 2026: its state bucket, CI role and GitHub environment, for `agex-dev.ops31.tech`
 - [x] dev deployed on its own environment, role and bucket on 5 December 2026, at `agex-dev.ops31.tech`. dev ran on the old single-role setup until 30 November 2026, and was destroyed for the move.
-- [ ] nginx logs in CloudWatch Logs, with JSON access logs and a 5xx email alarm. The code is in; dev needs the `ALERT_EMAIL` secret and a `bootstrap.sh` run before it deploys.
+- [x] nginx logs in CloudWatch Logs, with JSON access logs and a 5xx email alarm (#30), deployed to dev on 5 December 2026. The access and error logs arrive in their log groups, and the alarm is `OK`.
 - [ ] prod set up and deployed, once dev checks out
