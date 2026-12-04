@@ -1,6 +1,8 @@
 ---
 # Agent config file. The handler loads it with amazon-cloudwatch-agent-ctl fetch-config.
-cloudwatch_agent_config: /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+# Not etc/amazon-cloudwatch-agent.json: fetch-config deletes that file after loading,
+# so the template would write it again and reload the agent on every run.
+cloudwatch_agent_config: /opt/aws/amazon-cloudwatch-agent/etc/agex-config.json
 
 # Log files the agent sends. The access log is the Agex site's JSON log from the webserver role.
 cloudwatch_agent_access_log: "{{ webserver_access_log }}"
