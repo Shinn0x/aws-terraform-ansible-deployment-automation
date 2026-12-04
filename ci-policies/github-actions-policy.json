@@ -179,7 +179,7 @@
             ]
         },
         {
-            "Sid": "InstanceRoleSsmPolicyOnly",
+            "Sid": "InstanceRoleManagedPoliciesOnly",
             "Effect": "Allow",
             "Action": [
                 "iam:AttachRolePolicy",
@@ -188,7 +188,10 @@
             "Resource": "arn:aws:iam::${account_id}:role/aws-terraform-ansible-deployment-automation-web-role${name_suffix}",
             "Condition": {
                 "ArnEquals": {
-                    "iam:PolicyARN": "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+                    "iam:PolicyARN": [
+                        "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore",
+                        "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+                    ]
                 }
             }
         },

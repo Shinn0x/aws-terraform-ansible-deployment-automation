@@ -15,12 +15,14 @@ on:
         description: Must match the environment for a destroy
         type: string
         default: ""
-    # AWS_ROLE_ARN is a secret of the GitHub environment the job below runs in.
-    # The caller still has to pass it by name, or it arrives empty.
+    # AWS_ROLE_ARN and ALERT_EMAIL are secrets of the GitHub environment the job
+    # below runs in. The caller still has to pass them by name, or they arrive empty.
     secrets:
       AWS_ACCOUNT_ID:
         required: true
       AWS_ROLE_ARN:
+        required: true
+      ALERT_EMAIL:
         required: true
     outputs:
       website_url:
@@ -29,6 +31,12 @@ on:
       ansible_bucket_name:
         description: Bucket Ansible uses to copy files over SSM, from the Terraform output
         value: ${{ jobs.apply.outputs.ansible_bucket_name }}
+      nginx_access_log_group:
+        description: CloudWatch log group for the nginx access log, from the Terraform output
+        value: ${{ jobs.apply.outputs.nginx_access_log_group }}
+      nginx_error_log_group:
+        description: CloudWatch log group for the nginx error log, from the Terraform output
+        value: ${{ jobs.apply.outputs.nginx_error_log_group }}
 
 permissions:
   contents: read
@@ -65,6 +73,7 @@ jobs:
       TF_VAR_instance_type: ${{ vars.TF_VAR_instance_type }}
       TF_VAR_domain_name: ${{ vars.TF_VAR_domain_name }}
       TF_VAR_website_hostname: ${{ vars.TF_VAR_website_hostname }}
+      TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
 
     defaults:
       run:
@@ -73,6 +82,8 @@ jobs:
     outputs:
       website_url: ${{ steps.tf_out.outputs.website_url }}
       ansible_bucket_name: ${{ steps.tf_out.outputs.ansible_bucket_name }}
+      nginx_access_log_group: ${{ steps.tf_out.outputs.nginx_access_log_group }}
+      nginx_error_log_group: ${{ steps.tf_out.outputs.nginx_error_log_group }}
 
     steps:
       # Stop a destroy unless the environment name was typed again
@@ -98,11 +109,11 @@ jobs:
           missing=()
           for name in AWS_ROLE_ARN AWS_REGION TF_VAR_aws_account_id TF_VAR_project_name \
             TF_VAR_vpc_cidr TF_VAR_public_subnet_cidr TF_VAR_instance_type \
-            TF_VAR_domain_name TF_VAR_website_hostname; do
+            TF_VAR_domain_name TF_VAR_website_hostname TF_VAR_alert_email; do
             [[ -n "${!name:-}" ]] || missing+=("$name")
           done
           if ((${#missing[@]} > 0)); then
-            echo "::error::Not set for the $TARGET_ENV environment: ${missing[*]}. AWS_ACCOUNT_ID is a repository secret, AWS_ROLE_ARN an environment secret, the others environment variables. See .github/workflows/README.md#environments."
+            echo "::error::Not set for the $TARGET_ENV environment: ${missing[*]}. TF_VAR_aws_account_id comes from the AWS_ACCOUNT_ID repository secret, TF_VAR_alert_email from the ALERT_EMAIL environment secret, AWS_ROLE_ARN is an environment secret, the others environment variables. See .github/workflows/README.md#environments."
             exit 1
           fi
 
@@ -152,5 +163,9 @@ jobs:
         run: |
           website_url=$(terraform output -raw website_url)
           ansible_bucket_name=$(terraform output -raw ansible_bucket_name)
+          nginx_access_log_group=$(terraform output -raw nginx_access_log_group)
+          nginx_error_log_group=$(terraform output -raw nginx_error_log_group)
           echo "website_url=$website_url" >> "$GITHUB_OUTPUT"
           echo "ansible_bucket_name=$ansible_bucket_name" >> "$GITHUB_OUTPUT"
+          echo "nginx_access_log_group=$nginx_access_log_group" >> "$GITHUB_OUTPUT"
+          echo "nginx_error_log_group=$nginx_error_log_group" >> "$GITHUB_OUTPUT"
