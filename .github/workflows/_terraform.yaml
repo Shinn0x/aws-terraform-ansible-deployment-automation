@@ -15,10 +15,12 @@ on:
         description: Must match the environment for a destroy
         type: string
         default: ""
-    # AWS_ROLE_ARN isn't passed in. It's a secret of the GitHub environment,
-    # and the job below runs in that environment.
+    # AWS_ROLE_ARN is a secret of the GitHub environment the job below runs in.
+    # The caller still has to pass it by name, or it arrives empty.
     secrets:
       AWS_ACCOUNT_ID:
+        required: true
+      AWS_ROLE_ARN:
         required: true
     outputs:
       website_url:

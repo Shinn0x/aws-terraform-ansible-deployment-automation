@@ -60,8 +60,11 @@ jobs:
       id-token: write
     with:
       environment: ${{ inputs.environment || 'dev' }}
+    # AWS_ROLE_ARN exists only in the GitHub environment. Passed by name, the
+    # called job reads it from its own environment.
     secrets:
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
 
   ansible:
     name: Ansible
@@ -76,3 +79,4 @@ jobs:
       ansible_bucket_name: ${{ needs.terraform.outputs.ansible_bucket_name }}
     secrets:
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
