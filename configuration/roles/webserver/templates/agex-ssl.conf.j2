@@ -6,6 +6,9 @@ server {
     server_name {{ webserver_server_name }};
     server_tokens off;
 
+    # JSON log, sent to CloudWatch by the agent
+    access_log {{ webserver_access_log }} agex_json;
+
     ssl_certificate     {{ webserver_cert_dir }}/fullchain.pem;
     ssl_certificate_key {{ webserver_cert_dir }}/privkey.pem;
 

@@ -8,6 +8,11 @@ webserver_src: "{{ playbook_dir }}/../../application/website/"
 # Domain nginx answers for (webserver_server_name) has no default. It differs per
 # environment, so it's passed with -e. The playbook stops if it's missing.
 
+# The site's JSON access log (format in agex-log-format.conf.j2). The
+# cloudwatch_agent role sends it to CloudWatch. It ends in .log, so the nginx
+# package's logrotate rule rotates it.
+webserver_access_log: /var/log/nginx/agex-access.log
+
 # Folder Let's Encrypt reads to check you own the domain
 webserver_acme_root: /var/www/letsencrypt
 

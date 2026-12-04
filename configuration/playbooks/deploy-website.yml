@@ -1,5 +1,5 @@
 ---
-# The bucket and hostname differ per environment and are passed with -e.
+# The bucket, hostname and log groups differ per environment and are passed with -e.
 # Stop before touching any instance if one is missing.
 - name: Check the settings
   hosts: localhost
@@ -7,7 +7,7 @@
   gather_facts: false
 
   tasks:
-    - name: Check target_env, the Ansible bucket and the hostname were passed
+    - name: Check target_env, the Ansible bucket, the hostname and the log groups were passed
       ansible.builtin.assert:
         quiet: true
         that:
@@ -15,9 +15,14 @@
           - ansible_aws_ssm_bucket_name | default('') | length > 0
           - webserver_server_name | default('') | length > 0
           - webserver_server_name | default('') != 'localhost'
+          - cloudwatch_agent_access_log_group | default('') | length > 0
+          - cloudwatch_agent_error_log_group | default('') | length > 0
         fail_msg: >-
-          Pass -e target_env=dev|prod, -e ansible_aws_ssm_bucket_name=<the ansible_bucket_name Terraform output>
-          and -e webserver_server_name=<the website hostname>. See configuration/README.md#run-locally.
+          Pass -e target_env=dev|prod, -e ansible_aws_ssm_bucket_name=<the ansible_bucket_name Terraform output>,
+          -e webserver_server_name=<the website hostname>,
+          -e cloudwatch_agent_access_log_group=<the nginx_access_log_group Terraform output>
+          and -e cloudwatch_agent_error_log_group=<the nginx_error_log_group Terraform output>.
+          See configuration/README.md#run-locally.
 
     # Without this, the next play is skipped with "no hosts matched" and the run still succeeds
     - name: Check the inventory found the environment's instance
@@ -41,3 +46,4 @@
 
   roles:
     - webserver
+    - cloudwatch_agent

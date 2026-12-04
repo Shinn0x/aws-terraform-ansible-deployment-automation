@@ -1,0 +1,11 @@
+---
+# Agent config file. The handler loads it with amazon-cloudwatch-agent-ctl fetch-config.
+cloudwatch_agent_config: /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+
+# Log files the agent sends. The access log is the Agex site's JSON log from the webserver role.
+cloudwatch_agent_access_log: "{{ webserver_access_log }}"
+cloudwatch_agent_error_log: /var/log/nginx/error.log
+
+# The log groups (cloudwatch_agent_access_log_group, cloudwatch_agent_error_log_group)
+# have no default. Terraform creates them with names that differ per environment,
+# so they're passed with -e from its outputs. The playbook stops if one is missing.
