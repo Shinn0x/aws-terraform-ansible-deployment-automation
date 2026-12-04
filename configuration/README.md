@@ -69,7 +69,7 @@ aws logs tail /aws-terraform-ansible-deployment-automation-dev/nginx/access --fo
 5. Adds the HTTPS config and turns on `certbot-renew.timer`, which renews the certificate and reloads nginx.
 6. Installs the CloudWatch agent, adds its config and loads it, then checks the agent is running with that config.
 
-Running it again changes nothing (`changed=0`).
+Running it again changes nothing (`changed=0`). The agent's config is `/opt/aws/amazon-cloudwatch-agent/etc/agex-config.json`, not the agent's default `amazon-cloudwatch-agent.json`: `amazon-cloudwatch-agent-ctl -a fetch-config` deletes the default file after loading it, so the playbook would write it and reload the agent on every run.
 
 ## Run Locally
 
