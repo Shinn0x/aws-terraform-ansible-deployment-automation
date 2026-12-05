@@ -140,3 +140,4 @@ CI doesn't read these files. It gets the account ID from the `AWS_ACCOUNT_ID` re
 - [x] dev deployed on its own environment, role and bucket on 5 December 2026, at `agex-dev.ops31.tech`. dev ran on the old single-role setup until 30 November 2026, and was destroyed for the move.
 - [x] nginx logs in CloudWatch Logs, with JSON access logs and a 5xx email alarm (#30), deployed to dev on 5 December 2026. The access and error logs arrive in their log groups, and the alarm is `OK`.
 - [x] prod set up with `aws-bootstrap` and deployed by a manual run on 5 December 2026, at `agex.ops31.tech`, with the CloudWatch logs and 5xx alarm. The health check passed, the nginx logs arrive with 30-day retention, and the alarm is `OK`.
+- [x] dev destroyed with the Destroy workflow on 5 December 2026, leaving prod as the only running environment. dev's state bucket, CI role and GitHub environment stay, so a push to `main` that changes the deployed files brings dev back.
